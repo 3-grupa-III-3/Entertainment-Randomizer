@@ -4,16 +4,25 @@ html,body{
 }
 .navbar{
     margin: 1%;
-    background-color: #d8b4fe;
+    background-color: #000000;
     min-height: 4rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     padding: 0 1.5rem;
     border-radius: 1.5rem;
-    /* wrap je mozda i suvisan jer sam dodala i media queries */
     flex-wrap: wrap;
     gap: 1rem;
+    position: relative;
+    /*blur efekat*/
+  background: linear-gradient(
+    to bottom,
+    rgba(10, 10, 12, 0.95) 0%,
+    rgba(10, 10, 12, 0.85) 75%,
+    rgba(10, 10, 12, 0.25) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
 .logo img {
     height:5rem;
@@ -27,7 +36,7 @@ html,body{
 }
 .navmeni a {
     text-decoration: none;
-    color: #000000; 
+    color: #ffffff; 
     font-size: 1rem;
     font-weight: normal; 
     letter-spacing: 0.05rem;
@@ -63,7 +72,7 @@ html,body{
 
 .login {
     text-decoration: none;
-    color: #1a0b2e;
+    color: #ffffff;
     font-size: 1.4rem;
 }
 
