@@ -1,46 +1,82 @@
 let poljeZaPretragu = document.getElementById("searchInput");
 
+// kartice: tabovi, zanr, sortiranje i pretraga
+let kartice = document.getElementById("kartice");
+let zanr = document.getElementById("zanr");
+let sortiranje = document.getElementById("sortiranje");
+let kategorija = "filmovi";
+
+function prikaziKartice() {
+    let tekst = poljeZaPretragu.value.trim().toLowerCase();
+
+    // kad se trazi, pretrazuju se sve kategorije
+    let lista = naslovi.filter(function(n) {
+        if (tekst) return n.naziv.toLowerCase().includes(tekst);
+        return n.kat === kategorija && (!zanr.value || n.zanr === zanr.value);
+    });
+
+    lista.sort(function(a, b) {
+        if (sortiranje.value === "naziv") return a.naziv.localeCompare(b.naziv);
+        return b[sortiranje.value] - a[sortiranje.value];
+    });
+
+    kartice.innerHTML = lista.map(function(n) {
+        let zvezdice = "★".repeat(Math.round(n.ocena / 2));
+        return `<article class="kartica">
+            <div class="poster"><img src="./img/posters/${n.slika}" alt="" onerror="this.remove()"></div>
+            <span class="znacka">${n.kat.toUpperCase()}</span>
+            <h3 title="${n.naziv}">${n.naziv}</h3>
+            <small>${n.godina} · ${n.zanr}</small>
+            <p>${n.opis}</p>
+            <div class="ocena"><span>${zvezdice}</span> ${n.ocena.toFixed(1)}</div>
+        </article>`;
+    }).join("") || "<p>Nema rezultata.</p>";
+
+    kartice.scrollLeft = 0;
+}
+
+function popuniZanrove() {
+    let zanrovi = new Set(naslovi.filter(function(n) { return n.kat === kategorija; }).map(function(n) { return n.zanr; }));
+    zanr.innerHTML = '<option value="">Žanrovi</option>';
+    zanrovi.forEach(function(z) { zanr.add(new Option(z, z)); });
+}
+
+document.querySelectorAll("[data-kat]").forEach(function(tab) {
+    tab.addEventListener("click", function() {
+        kategorija = tab.dataset.kat;
+        document.querySelectorAll("[data-kat]").forEach(function(t) { t.classList.toggle("aktivan", t === tab); });
+        poljeZaPretragu.value = "";
+        popuniZanrove();
+        prikaziKartice();
+    });
+});
+
+document.querySelectorAll(".strelica").forEach(function(dugme) {
+    dugme.addEventListener("click", function() {
+        kartice.scrollBy({ left: dugme.dataset.smer * kartice.clientWidth, behavior: "smooth" });
+    });
+});
+
+zanr.addEventListener("change", function() {
+    poljeZaPretragu.value = "";
+    prikaziKartice();
+});
+sortiranje.addEventListener("change", prikaziKartice);
+poljeZaPretragu.addEventListener("input", prikaziKartice);
 poljeZaPretragu.addEventListener("keydown", function(dogadjaj) {
-    //console.log("radi");
-
-    if (dogadjaj.key == "Enter") {
-        let tekst = poljeZaPretragu.value.trim();
-
-        if (tekst !== "") {
-            alert("Tražiš pojmove za: ".concat(tekst));
-        } else {
-            alert("Unesi nešto za pretragu!");
-        }
-    }
+    if (dogadjaj.key === "Enter") document.getElementById("preporuke").scrollIntoView({ behavior: "smooth" });
 });
 
-// hamburger meni
-let burgerDugme = document.getElementById("burgerBtn");
-let burgerMeni = document.getElementById("burgerMeni");
-
-
-burgerDugme.addEventListener("click", function() {
-    let otvoren = burgerMeni.classList.toggle("open");
-    burgerDugme.setAttribute("aria-expanded", otvoren);
-});
-
-
-document.addEventListener("click", function(dogadjaj) {
-    if (!burgerMeni.contains(dogadjaj.target) && !burgerDugme.contains(dogadjaj.target)) {
-        burgerMeni.classList.remove("open");
-        burgerDugme.setAttribute("aria-expanded", "false");
-    }
-});
+popuniZanrove();
+prikaziKartice();
 
 // popupovi
 let dijalozi = document.querySelectorAll("dialog");
-
 
 document.querySelectorAll("[data-open]").forEach(function(el) {
     el.addEventListener("click", function(dogadjaj) {
         dogadjaj.preventDefault();
         dijalozi.forEach(function(d) { d.close(); });
-        burgerMeni.classList.remove("open");
         document.getElementById(el.dataset.open).showModal();
     });
 });
@@ -73,7 +109,6 @@ osveziNavigaciju();
 document.querySelectorAll("form").forEach(function(forma) {
     forma.addEventListener("submit", function(dogadjaj) {
         dogadjaj.preventDefault();
-        // TODO: ovde ide Auth servis
         localStorage.setItem("ulogovan", "1");
         forma.closest("dialog").close();
         osveziNavigaciju();
@@ -83,8 +118,6 @@ document.querySelectorAll("form").forEach(function(forma) {
 // odjava
 document.querySelector("[data-logout]").addEventListener("click", function(dogadjaj) {
     dogadjaj.preventDefault();
-    // TODO: odjava preko Auth servisa
     localStorage.removeItem("ulogovan");
-    burgerMeni.classList.remove("open");
     osveziNavigaciju();
 });

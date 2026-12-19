@@ -1,46 +1,78 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KILL DOSADA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
     <link rel="icon" href="./img/logo.png" type="image/x-icon">
 </head>
 <body>
+    <!-- pozadinski video u loop-u -->
+    <video class="bg-video" autoplay loop muted playsinline>
+        <source src="./img/tamna_crvena.mp4" type="video/mp4">
+    </video>
+    <div class="zatamnjenje"></div>
+
     <div id="navbar" class="navbar">
         <!-- logo -->
         <div id="logo" class="logo">
-            <img src="./img/logo.png" alt="logo">
+            <img src="./img/Gemini_Generated_Image.png" alt="logo">
         </div>
-        <!-- linkovi -->
+
+        <!-- svi linkovi su sada u navbaru -->
         <div id="navmeni" class="navmeni">
-            <a href="#navbar">POCETNA STRANICA</a>
+            <a href="#navbar" class="aktivan">POCETNA STRANICA</a>
             <a href="#">RANDOMIZER</a>
+            <a href="#">O NAMA</a>
+            <a href="#">FEEDBACK</a>
+            <a href="#" data-user>NALOG</a>
+            <a href="#" class="odjava" data-user data-logout>ODJAVI SE</a>
         </div>
+
         <!-- pretraga -->
         <div id="search" class="search">
-            <span class="search-icon">🔍</span>
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
             <input type="text" placeholder="" id="searchInput" aria-label="Pretraga">
         </div>
-        <!-- data-guest - vidi samo neulogovan, data-user - vidi samo ulogovan -->
+
+        <!-- samo Log in (Sign up ostaje unutar login popup-a) -->
         <a href="#" class="login" data-guest data-open="loginModal">Log in</a>
-        <!-- hamburger menu -->
-        <div class="burger-wrap">
-            <button id="burgerBtn" class="burger-btn" aria-label="Meni" aria-expanded="false" aria-controls="burgerMeni">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
-            <div id="burgerMeni" class="burger-meni">
-                <a href="#" data-user>Nalog</a>
-                <a href="#">O nama</a>
-                <a href="#">Feedback</a>
-                <a href="#" class="signup" data-guest data-open="signupModal">Sign up</a>
-                <a href="#" class="odjava" data-user data-logout>Odjavi se</a>
-            </div>
-        </div>
     </div>
+
+    <main>
+        <section class="hero">
+            <span class="oznaka">DOBRODOŠLI NA KILL DOSADU</span>
+            <h1>DOBRO DOŠLI</h1>
+            <p>Vaš svet filmova, serija i igara — preporuke prilagođene vama</p>
+            <a href="#preporuke" class="dole">PREPORUČENO ZA VAS<span></span></a>
+        </section>
+
+        <section id="preporuke" class="preporuke">
+            <div class="alatke">
+                <div class="tabovi">
+                    <button type="button" class="pilula aktivan" data-kat="filmovi">FILMOVI</button>
+                    <button type="button" class="pilula" data-kat="serije">SERIJE</button>
+                    <button type="button" class="pilula" data-kat="igrice">IGRICE</button>
+                </div>
+                <div class="filteri">
+                    <select id="zanr" class="pilula" aria-label="Žanrovi"></select>
+                    <select id="sortiranje" class="pilula" aria-label="Sortiranje">
+                        <option value="ocena">Sortiranje: ocena</option>
+                        <option value="godina">Sortiranje: najnovije</option>
+                        <option value="naziv">Sortiranje: naziv</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="slajder">
+                <button type="button" class="strelica" data-smer="-1" aria-label="Prethodno">&#8249;</button>
+                <div id="kartice" class="kartice"></div>
+                <button type="button" class="strelica" data-smer="1" aria-label="Sledeće">&#8250;</button>
+            </div>
+        </section>
+    </main>
 
     <!-- log in popup -->
     <dialog id="loginModal" class="modal">
@@ -94,6 +126,8 @@
         </div>
     </dialog>
 
+    <script src="./podaci.js"></script>
     <script src="./script.js"></script>
+    
 </body>
 </html>
