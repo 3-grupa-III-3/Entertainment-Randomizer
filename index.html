@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KILL DOSADA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="icon" href="./img/logo.png" type="image/x-icon">
+</head>
+<body>
+    <!-- pozadinski video u loop-u -->
+    <video class="bg-video" autoplay loop muted playsinline>
+        <source src="./img/tamna_crvena.mp4" type="video/mp4">
+    </video>
+    <div class="zatamnjenje"></div>
+
+    <div id="navbar" class="navbar">
+        <!-- logo -->
+        <div id="logo" class="logo">
+            <img src="./img/Gemini_Generated_Image.png" alt="logo">
+        </div>
+
+        <!-- svi linkovi su sada u navbaru -->
+        <div id="navmeni" class="navmeni">
+            <a href="#navbar" class="aktivan">POCETNA STRANICA</a>
+            <a href="#">RANDOMIZER</a>
+            <a href="#">O NAMA</a>
+            <a href="#">FEEDBACK</a>
+            <a href="#" data-user>NALOG</a>
+            <a href="#" class="odjava" data-user data-logout>ODJAVI SE</a>
+        </div>
+
+        <!-- pretraga -->
+        <div id="search" class="search">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></svg>
+            <input type="text" placeholder="" id="searchInput" aria-label="Pretraga">
+        </div>
+
+        <!-- samo Log in (Sign up ostaje unutar login popup-a) -->
+        <a href="#" class="login" data-guest data-open="loginModal">Log in</a>
+    </div>
+
+    <main>
+        <section class="hero">
+            <span class="oznaka">DOBRODOŠLI NA KILL DOSADU</span>
+            <h1>DOBRO DOŠLI</h1>
+            <p>Vaš svet filmova, serija i igara — preporuke prilagođene vama</p>
+            <a href="#preporuke" class="dole">PREPORUČENO ZA VAS<span></span></a>
+        </section>
+
+        <section id="preporuke" class="preporuke">
+            <div class="alatke">
+                <div class="tabovi">
+                    <button type="button" class="pilula aktivan" data-kat="filmovi">FILMOVI</button>
+                    <button type="button" class="pilula" data-kat="serije">SERIJE</button>
+                    <button type="button" class="pilula" data-kat="igrice">IGRICE</button>
+                </div>
+                <div class="filteri">
+                    <select id="zanr" class="pilula" aria-label="Žanrovi"></select>
+                    <select id="sortiranje" class="pilula" aria-label="Sortiranje">
+                        <option value="ocena">Sortiranje: ocena</option>
+                        <option value="godina">Sortiranje: najnovije</option>
+                        <option value="naziv">Sortiranje: naziv</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="slajder">
+                <button type="button" class="strelica" data-smer="-1" aria-label="Prethodno">&#8249;</button>
+                <div id="kartice" class="kartice"></div>
+                <button type="button" class="strelica" data-smer="1" aria-label="Sledeće">&#8250;</button>
+            </div>
+        </section>
+    </main>
+
+    <!-- log in popup -->
+    <dialog id="loginModal" class="modal">
+        <div class="modal-telo">
+            <button type="button" class="modal-close" data-close aria-label="Zatvori">&times;</button>
+            <h2>Log in</h2>
+            <form>
+                <div class="polje">
+                    <input type="email" name="email" id="loginEmail" placeholder=" " autocomplete="email" required>
+                    <label for="loginEmail">Email</label>
+                </div>
+                <div class="polje">
+                    <input type="password" name="lozinka" id="loginLozinka" placeholder=" " autocomplete="current-password" required>
+                    <label for="loginLozinka">Lozinka</label>
+                </div>
+                <div class="red">
+                    <label><input type="checkbox" class="prikazi"> Prikaži lozinku</label>
+                    <a href="#">Zaboravljena lozinka?</a>
+                </div>
+                <button class="dugme">Prijavi se</button>
+                <p class="mali">Nemaš nalog? <a href="#" data-open="signupModal">Registruj se</a></p>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- sign up popup -->
+    <dialog id="signupModal" class="modal">
+        <div class="modal-telo">
+            <button type="button" class="modal-close" data-close aria-label="Zatvori">&times;</button>
+            <h2>Sign up</h2>
+            <form>
+                <div class="polje">
+                    <input type="text" name="ime" id="signupIme" placeholder=" " autocomplete="username" minlength="3" required>
+                    <label for="signupIme">Korisničko ime</label>
+                </div>
+                <div class="polje">
+                    <input type="email" name="email" id="signupEmail" placeholder=" " autocomplete="email" required>
+                    <label for="signupEmail">Email</label>
+                </div>
+                <div class="polje">
+                    <input type="password" name="lozinka" id="signupLozinka" placeholder=" " autocomplete="new-password" minlength="8" required>
+                    <label for="signupLozinka">Lozinka</label>
+                </div>
+                <div class="red">
+                    <label><input type="checkbox" class="prikazi"> Prikaži lozinku</label>
+                    <small>Najmanje 8 karaktera</small>
+                </div>
+                <button class="dugme">Napravi nalog</button>
+                <p class="mali">Već imaš nalog? <a href="#" data-open="loginModal">Prijavi se</a></p>
+            </form>
+        </div>
+    </dialog>
+
+    <script src="./podaci.js"></script>
+    <script src="./script.js"></script>
+</body>
+</html>
