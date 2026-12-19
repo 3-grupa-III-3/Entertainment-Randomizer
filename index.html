@@ -6,7 +6,7 @@
     <title>KILL DOSADA</title>
     <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
-    <link rel="icon" href="./img/logo.png" type="image/x-icon">
+    <link rel="icon" href="./img/Gemini_Generated_Image.png" type="image/x-icon">
 </head>
 <body>
     <!-- pozadinski video u loop-u -->
@@ -71,8 +71,189 @@
                 <div id="kartice" class="kartice"></div>
                 <button type="button" class="strelica" data-smer="1" aria-label="Sledeće">&#8250;</button>
             </div>
+            <div id="kolekcije" class="kolekcije">
+                <div class="red-naslov">
+                    <h2>Popularne Serije</h2>
+                    <button type="button" class="link-dugme" data-skok-kat="serije">Prikaži sve</button>
+                </div>
+                <div class="slajder">
+                    <button type="button" class="strelica" data-target="redSerije" data-smer="-1" aria-label="Prethodno">&#8249;</button>
+                    <div id="redSerije" class="kartice"></div>
+                    <button type="button" class="strelica" data-target="redSerije" data-smer="1" aria-label="Sledeće">&#8250;</button>
+                </div>
+
+                <div class="red-naslov">
+                    <h2>Najpopularnije Igrice</h2>
+                    <button type="button" class="link-dugme" data-skok-kat="igrice">Prikaži sve</button>
+                </div>
+                <div class="slajder">
+                    <button type="button" class="strelica" data-target="redIgrice" data-smer="-1" aria-label="Prethodno">&#8249;</button>
+                    <div id="redIgrice" class="kartice"></div>
+                    <button type="button" class="strelica" data-target="redIgrice" data-smer="1" aria-label="Sledeće">&#8250;</button>
+                </div>
+
+                <div class="red-naslov">
+                    <h2>Najnovije Dodato</h2>
+                    <button type="button" class="link-dugme" data-sort-najnovije>Prikaži sve</button>
+                </div>
+                <div class="slajder">
+                    <button type="button" class="strelica" data-target="redNajnovije" data-smer="-1" aria-label="Prethodno">&#8249;</button>
+                    <div id="redNajnovije" class="kartice"></div>
+                    <button type="button" class="strelica" data-target="redNajnovije" data-smer="1" aria-label="Sledeće">&#8250;</button>
+                </div>
+            </div>
         </section>
     </main>
+    <section id="o-nama" class="sekcija o-nama">
+            <span class="oznaka">O NAMA</span>
+            <h2>O NAMA</h2>
+            <p class="podnaslov">Platforma stvorena od strane ljubitelja filmova, serija i igara — sa jednom misijom: da ubijemo dosadu i pronađemo vaš sljedeći omiljeni sadržaj.</p>
+
+            <div class="misija-blok">
+                <div class="misija-medija">
+                    <img src="./img/onama.jpeg" alt="KILL DOSADA misija">
+                </div>
+                <div class="misija-tekst">
+                    <span class="mini-oznaka">Naša Misija</span>
+                    <h3>Jedan potez umjesto pola sata biranja</h3>
+                    <p>KILL DOSADA je nastao iz frustracije beskonačnim skrolovanjem i neodlučnošću šta gledati ili igrati.</p>
+                </div>
+            </div>
+
+            <h3>Zašto KILL DOSADU?</h3>
+            <div class="grid-3">
+                <article class="info-kartica">
+                    <h4>Pametne Preporuke</h4>
+                    <p>Personalizovani predlozi na osnovu vaših omiljenih žanrova i ocjena.</p>
+                </article>
+                <article class="info-kartica">
+                    <h4>Sve na jednom mjestu</h4>
+                    <p>Filmovi, serije i video igre objedinjeni pod jednim krovom.</p>
+                </article>
+                <article class="info-kartica">
+                    <h4>Randomizer opcija</h4>
+                    <p>Jedan klik bira za Vas nasumičan sadržaj</p>
+                </article>
+            </div>
+
+        
+            <h3>Ekipa iza projekta</h3>
+
+            <h3>Naš tim</h3>
+            <div class="grid-4">
+                <article class="tim-kartica">
+                    <div class="avatar">MJ</div>
+                    <h4>Marko Jovanović</h4>
+                    <small>Osnivač &amp; Lead Developer</small>
+                </article>
+                <article class="tim-kartica">
+                    <div class="avatar">MP</div>
+                    <h4>Milica Petrović</h4>
+                    <small>UI/UX Dizajnerka</small>
+                </article>
+                <article class="tim-kartica">
+                    <div class="avatar">SN</div>
+                    <h4>Stefan Nikolić</h4>
+                    <small>Data &amp; AI Algoritmi</small>
+                </article>
+                <article class="tim-kartica">
+                    <div class="avatar">JM</div>
+                    <h4>Jelena Marković</h4>
+                    <small>Content Curation &amp; Community</small>
+                </article>
+            </div>
+
+            <div class="grid-2">
+                <article class="info-kartica">
+                    <h4>Ubijte dosadu u svom inboxu</h4>
+                    <p>Prijavite se na naš newsletter i nikada ne propuštajte najnovije filmove, serije i igre.</p>
+                    <form id="newsletterForma" class="newsletter-forma">
+                        <input type="email" placeholder="Unesite vaš email adresa" required>
+                        <button type="submit" class="dugme-crveno">Prijavi se</button>
+                    </form>
+                    <p id="newsletterPoruka" class="potvrda" aria-live="polite"></p>
+                </article>
+                <article class="info-kartica">
+                    <h4>Šta kaže zajednica</h4>
+                    <div id="zajednicaPrikaz" class="zajednica-prikaz"></div>
+                    <div class="zajednica-kontrole">
+                        <button type="button" id="zajednicaPrev" class="strelica" aria-label="Prethodni utisak">&#8249;</button>
+                        <button type="button" id="zajednicaNext" class="strelica" aria-label="Sljedeći utisak">&#8250;</button>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-sadrzaj">
+            <div class="footer-levo">
+                <img src="./img/Gemini_Generated_Image.png" alt="logo">
+                <span>&copy; 2026 KILL DOSADA. Sva prava zadržana.</span>
+            </div>
+            <div class="footer-linkovi">
+                <a href="#o-nama">Uslovi korišćenja</a>
+                <a href="#o-nama">Politika privatnosti</a>
+                <a href="#o-nama">Pomoć</a>
+            </div>
+        </div>
+    </footer>
+
+
+    <dialog id="detaljiModal" class="modal modal-detalji">
+    <div class="modal-telo detalji-telo">
+        <div class="detalji-vrh">
+            <div class="detalji-vrh-levo">
+                <span class="detalji-znacka">PREPORUKA</span>
+                <h2>Detaljni prikaz</h2>
+            </div>
+            <button type="button" class="modal-close" data-close aria-label="Zatvori">&times;</button>
+        </div>
+
+        <div id="detaljiMedia" class="detalji-media"></div>
+
+        <div class="detalji-mreza">
+            <div class="detalji-levo">
+                <div class="detalji-naslov-red">
+                    <h3 id="detaljiNaslov"></h3>
+                    <button type="button" id="detaljiSacuvaj" class="detalji-bookmark" aria-label="Sačuvaj naslov" title="Sačuvaj">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg>
+                    </button>
+                </div>
+
+                <ul class="detalji-lista">
+                    <li id="detaljiTrajanjeRed">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+                        <span>Trajanje: <strong id="detaljiTrajanje"></strong></span>
+                    </li>
+                    <li id="detaljiPlatformaRed">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/></svg>
+                        <span>Platforme: <strong id="detaljiPlatforma"></strong></span>
+                    </li>
+                    <li id="detaljiZanrRed">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+                        <span>Žanr: <strong id="detaljiZanr"></strong></span>
+                    </li>
+                    <li id="detaljiOcenaRed">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.9l1.2-6.5-4.8-4.6 6.6-.9L12 2.5z"/></svg>
+                        <span>Ocena: <strong id="detaljiOcena"></strong></span>
+                    </li>
+                </ul>
+
+                <div id="detaljiTagovi" class="detalji-tagovi"></div>
+            </div>
+
+            <div class="detalji-desno">
+                <span class="detalji-opis-oznaka">OPIS</span>
+                <p id="detaljiOpis"></p>
+                <div id="detaljiKrediti" class="detalji-krediti"></div>
+                <div class="detalji-akcije">
+                    <button type="button" class="detalji-zatvori" data-close>Zatvori</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</dialog>
 
     <!-- log in popup -->
     <dialog id="loginModal" class="modal">
@@ -125,6 +306,7 @@
             </form>
         </div>
     </dialog>
+
 
     <script src="./podaci.js"></script>
     <script src="./script.js"></script>
