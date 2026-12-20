@@ -253,34 +253,57 @@ body {
     border-radius: 0.8rem;
     border: 1px solid rgba(255, 255, 255, 0.14);
     background: rgba(28, 18, 20, 0.88);
+    cursor: pointer;
 }
 
+/* COVER SLIKE */
+
 .poster {
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 2 / 3;
     border-radius: 0.5rem;
     overflow: hidden;
-    background: linear-gradient(135deg, #5a101e, #1b0a0d);
+    background: #1b0a0d;
 }
 
 .poster img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+}
+
+.detalji-media img {
+    object-fit: contain;
+}
+
+.znacke {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    position: relative;
+    margin-top: -0.7rem;
+    padding-left: 0.2rem;
+    z-index: 1;
 }
 
 .znacka {
-    align-self: flex-start;
-    position: relative;
-    margin-top: -0.7rem;
     padding: 0.2rem 0.6rem;
     border-radius: 1rem;
     background: #2e2225;
     border: 1px solid rgba(255, 255, 255, 0.15);
     font-size: 0.65rem;
+    font-weight: 600;
+}
+
+.znacka.bioskop {
+    background: rgba(214, 47, 69, 0.35);
+    border-color: rgba(255, 120, 135, 0.6);
+    color: #ffb3bc;
 }
 
 .kartica h3 {
-    margin: 0.4rem 0 0.2rem;
+    margin: 0.45rem 0 0.2rem;
     font-size: 0.95rem;
     white-space: nowrap;
     overflow: hidden;
@@ -292,19 +315,66 @@ body {
 }
 
 .kartica p {
-    margin: 0.4rem 0;
+    margin: 0.4rem 0 0.6rem;
     color: #c9b9bb;
     font-size: 0.8rem;
 }
 
+/* Ocene: IMDb i Steam bedževi (kartice i modal) */
 .ocena {
     margin-top: auto;
-    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
 }
 
-.ocena span {
-    color: #f5b83d;
+.ocena-bedz {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    line-height: 1;
+    max-width: 100%;
 }
+
+.ocena-bedz span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ocena-bedz .logo-ikona {
+    height: 1.05rem;
+    width: auto;
+    max-width: 3.2rem;
+    flex: none;
+    display: block;
+    object-fit: contain;
+    border-radius: 0.22rem;
+}
+
+.ocena-bedz.imdb {
+    color: #ffe885;
+}
+
+.ocena-bedz.imdb .logo-ikona {
+    background: #f5c518;
+    padding: 0.06rem 0.22rem;
+    filter: contrast(1.15) brightness(1.05);
+}
+
+.ocena-bedz.steam {
+    color: #c6e6f8;
+}
+
+.ocena-bedz.steam .logo-ikona {
+    width: 1.05rem;
+    height: 1.05rem;
+    max-width: 1.05rem;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
 .kolekcije {
     margin-top: 2.5rem;
 }
@@ -478,6 +548,7 @@ body.ulogovan [data-guest] {
         grid-auto-columns: 75%;
     }
 }
+
 .sekcija {
     max-width: 78rem;
     margin: 4rem auto;
@@ -486,20 +557,19 @@ body.ulogovan [data-guest] {
     background: rgba(18, 7, 9, 0.78);
     border: 1px solid rgba(255, 255, 255, 0.1);
 }
-.oznaka{
-    display: inline-block;
-    padding: 0.4rem 0.8rem;
-    border-radius: 2rem;
-    border: 1px solid rgba(214, 47, 69, 0.6);
-    background: rgba(158, 27, 50, 0.3);
-    color: #ff9aa5;
-    font-size: 0.8rem;
-}
+
 .o-nama .oznaka {
     display: table;
     margin: 0 auto 0.5rem;
     text-align: center;
 }
+
+.sekcija h2,
+.sekcija h3 {
+    font-family: Lora, serif;
+    text-align: center;
+}
+
 .sekcija h2 {
     margin: 0 0 0.8rem;
 }
@@ -509,33 +579,8 @@ body.ulogovan [data-guest] {
 }
 
 .podnaslov {
-    margin: 0.5rem auto 3rem;
-}
-
-.misija-blok {
-    gap: 2.5rem;
-    margin-bottom: 3.5rem;
-}
-
-.grid-2,
-.grid-3,
-.grid-4 {
-    gap: 1.5rem;
-    margin-top: 1.5rem;
-}
-
-.grid-2 {
-    margin-top: 3rem;
-}
-.sekcija h2,
-.sekcija h3 {
-    font-family: Lora, serif;
-    text-align: center;
-}
-
-.podnaslov {
     max-width: 42rem;
-    margin: 0.5rem auto 2rem;
+    margin: 0.5rem auto 3rem;
     text-align: center;
     color: #c9b9bb;
 }
@@ -556,9 +601,9 @@ body.ulogovan [data-guest] {
 .misija-blok {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: 1.5rem;
+    gap: 2.5rem;
     align-items: center;
-    margin-bottom: 2.5rem;
+    margin-bottom: 3.5rem;
 }
 
 .misija-medija img {
@@ -573,11 +618,14 @@ body.ulogovan [data-guest] {
 .grid-3,
 .grid-4 {
     display: grid;
-    gap: 1rem;
-    margin-top: 1.2rem;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
 }
 
-.grid-2 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.grid-2 {
+    margin-top: 3rem;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+}
 .grid-3 { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
 .grid-4 { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
 
@@ -674,9 +722,6 @@ body.ulogovan [data-guest] {
 .footer-linkovi a {
     color: #c9b9bb;
     text-decoration: none;
-}
-.kartica {
-    cursor: pointer;
 }
 
 .modal-detalji {
@@ -832,6 +877,40 @@ body.ulogovan [data-guest] {
     gap: 0.55rem;
 }
 
+.detalji-lista li:has(.ocena-bedz.imdb) {
+    width: fit-content;
+    padding: 0.3rem 0.7rem 0.3rem 0.45rem;
+    margin: 0.1rem 0;
+    border-radius: 0.5rem;
+    background: rgba(245, 197, 24, 0.24);
+    border: 1px solid rgba(245, 197, 24, 0.55);
+}
+
+.detalji-lista li:has(.ocena-bedz.imdb) svg {
+    stroke: #f5c518;
+}
+
+.detalji-lista li:has(.ocena-bedz.imdb) strong {
+    color: #ffe885;
+}
+
+.detalji-lista li:has(.ocena-bedz.steam) {
+    width: fit-content;
+    padding: 0.3rem 0.7rem 0.3rem 0.45rem;
+    margin: 0.1rem 0;
+    border-radius: 0.5rem;
+    background: rgba(102, 192, 244, 0.18);
+    border: 1px solid rgba(102, 192, 244, 0.45);
+}
+
+.detalji-lista li:has(.ocena-bedz.steam) svg {
+    stroke: #66c0f4;
+}
+
+.detalji-lista li:has(.ocena-bedz.steam) strong {
+    color: #cbeaff;
+}
+
 .detalji-lista svg {
     width: 0.95rem;
     height: 0.95rem;
@@ -844,6 +923,10 @@ body.ulogovan [data-guest] {
 .detalji-lista strong {
     color: #ffffff;
     font-weight: 600;
+}
+
+.detalji-lista .ocena-bedz {
+    font-size: 0.82rem;
 }
 
 .detalji-tagovi {
@@ -863,9 +946,22 @@ body.ulogovan [data-guest] {
 }
 
 .detalji-tag.ocena-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
     color: #f5b83d;
     border-color: rgba(245, 184, 61, 0.35);
     background: rgba(245, 184, 61, 0.1);
+}
+
+.detalji-tag .logo-ikona {
+    height: 0.85rem;
+    width: auto;
+    max-width: 2.4rem;
+    flex: none;
+    display: block;
+    object-fit: contain;
+    border-radius: 0.18rem;
 }
 
 .detalji-opis-oznaka {
@@ -912,6 +1008,216 @@ body.ulogovan [data-guest] {
     background: #9e1b32;
     border-color: #d62f45;
 }
+
+/* STEAM OCENA NA KARTICAMA */
+
+.ocena .ocena-bedz.steam {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+
+    background: rgba(102, 192, 244, 0.12);
+    border: 1px solid rgba(102, 192, 244, 0.35);
+
+    color: #b7e3fb;
+    font-size: 0.72rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.ocena-bedz.steam .steam-ikona {
+    display: block;
+    width: 1.1rem;
+    height: 1.1rem;
+    flex-shrink: 0;
+}
+
+.ocena-bedz.steam span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+}
+
+.ocena-bedz.steam strong {
+    color: #e4f4ff;
+}
+
+/* =========================================
+   STEAM OCENA - PORAVNANJE I LOGO
+========================================= */
+
+/* Poravnanje celog reda sa ocenom */
+.detalji-lista li:has(.ocena-bedz.steam) {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Steam bedž */
+.ocena-bedz.steam {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.4rem;
+
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+
+    vertical-align: middle;
+}
+
+/* Tvoj Steam logo */
+.ocena-bedz.steam .steam-logo {
+    display: block !important;
+
+    width: 1rem;
+    height: 1rem;
+
+    min-width: 1rem;
+    flex-shrink: 0;
+
+    object-fit: contain;
+    border-radius: 50%;
+}
+
+/* Steam tekst */
+.ocena-bedz.steam .steam-tekst {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    white-space: nowrap;
+    overflow: visible;
+    text-overflow: clip;
+
+    line-height: 1.4;
+}
+
+/* Posebno poravnanje u detaljnom prikazu */
+#detaljiOcena {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+}
+
+#detaljiOcena .ocena-bedz.steam {
+    display: inline-flex !important;
+    align-items: center;
+    margin: 0;
+    padding: 0;
+}
+
+/* Steam logo na karticama */
+.kartica .steam-logo {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+/* Mobilni prikaz */
+@media (max-width: 768px) {
+    .ocena-bedz.steam .steam-tekst {
+        white-space: normal;
+    }
+}
+
+/* KRATKI OPISI */
+
+.kartica p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+}
+
+.ocena-tekst.imdb {
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.ocena-tekst.steam {
+    color: #e6d8da;
+}
+
+.ocena-tag-kartica {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: rgba(245, 184, 61, 0.1);
+    border: 1px solid rgba(245, 184, 61, 0.35);
+    color: #f5b83d;
+}
+
+.ocena-tag-kartica.steam {
+    background: rgba(102, 192, 244, 0.12);
+    border-color: rgba(102, 192, 244, 0.35);
+    color: #b7e3fb;
+}
+
+/* STEAM BEDŽ - PRILAGOĐAVANJE KARTICI */
+
+.ocena {
+    width: 100%;
+    min-width: 0;
+}
+
+.ocena-bedz.steam {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.ocena-bedz.steam .steam-tekst {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    line-height: 1.35;
+}
+
+
+/* STEAM LOGO NA KARTICAMA */
+
+.ocena-bedz.steam .steam-logo {
+    width: 1.1rem;
+    height: 1.1rem;
+    min-width: 1.1rem;
+    flex: 0 0 1.1rem;
+}
+
+/* STEAM LOGO U DETALJNOM PRIKAZU */
+
+#detaljiOcena .ocena-bedz.steam .steam-logo {
+    width: 1.5rem;
+    height: 1.5rem;
+    min-width: 1.5rem;
+    flex: 0 0 1.5rem;
+}
+
+/* UKLANJANJE GENERIČKE OCENA OZNAKE ZA STEAM */
+
+.detalji-lista li:has(.ocena-bedz.steam) > strong {
+    display: none;
+}
+
+.detalji-lista li:has(.ocena-bedz.steam) > svg {
+    display: none;
+}
+
 
 @media (max-width: 768px) {
     .detalji-mreza {
