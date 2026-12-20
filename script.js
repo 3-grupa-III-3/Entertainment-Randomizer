@@ -554,3 +554,153 @@ async function ucitajNasloveIzGoogleSheets() {
 }
 
 ucitajNasloveIzGoogleSheets();
+
+// FEEDBACK DEO
+document.addEventListener("DOMContentLoaded", function () {
+    var forma = document.getElementById("anketaForma");
+    var poruka = document.getElementById("anketaPoruka");
+    var resetBtn = document.getElementById("resetAnketa");
+    var preporukaInput = document.getElementById("preporukaVrednost");
+    var preporukaDugmad = document.querySelectorAll(".fb-izbor");
+    var kvalitetRange = document.getElementById("kvalitetRange");
+    var kvalitetTekst = document.getElementById("kvalitetTekst");
+    var cipovi = document.querySelectorAll(".fb-cip");
+    var grupeZvezdica = document.querySelectorAll(".fb-ocena-red .zvezdice");
+    var brojeviSkale = document.querySelectorAll(".fb-brojevi span");
+
+    function postaviZvezdice(grupa, vrednost) {
+        var ocena = Math.max(1, Math.min(5, parseInt(vrednost, 10) || 1));
+        grupa.dataset.vrednost = ocena;
+        var dugmad = grupa.querySelectorAll("button");
+        dugmad.forEach(function (btn, idx) {
+            btn.classList.toggle("aktivna", idx < ocena);
+        });
+    }
+
+    function inicijalizujZvezdice(grupa) {
+        if (!grupa) return;
+        grupa.innerHTML = "";
+        var pocetna = parseInt(grupa.dataset.vrednost, 10) || 4;
+
+        for (var i = 1; i <= 5; i++) {
+            (function (ocena) {
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = "★";
+                btn.setAttribute("aria-label", ocena + " od 5");
+                btn.addEventListener("click", function () {
+                    postaviZvezdice(grupa, ocena);
+                });
+                grupa.appendChild(btn);
+            })(i);
+        }
+        postaviZvezdice(grupa, pocetna);
+    }
+
+    grupeZvezdica.forEach(inicijalizujZvezdice);
+
+    // Da / Možda / Ne baš
+    preporukaDugmad.forEach(function (dugme) {
+        dugme.addEventListener("click", function () {
+            preporukaDugmad.forEach(function (d) {
+                d.classList.remove("aktivan");
+            });
+            dugme.classList.add("aktivan");
+            if (preporukaInput) {
+                preporukaInput.value = dugme.dataset.preporuka || "";
+            }
+        });
+    });
+
+    // Čipovi: klikom se UVEK uključuje/isključuje
+    cipovi.forEach(function (cip) {
+        cip.addEventListener("click", function () {
+            var bioAktivan = cip.classList.contains("aktivan");
+            var cistTekst = cip.textContent.replace(/^✓\s*/u, "").trim();
+
+            if (bioAktivan) {
+                cip.classList.remove("aktivan");
+                cip.textContent = cistTekst;
+            } else {
+                cip.classList.add("aktivan");
+                cip.textContent = "✓ " + cistTekst;
+            }
+        });
+    });
+
+    // Skala 1-10
+    function osveziSkalu() {
+        if (!kvalitetRange) return;
+        var val = parseInt(kvalitetRange.value, 10);
+        var min = parseInt(kvalitetRange.min, 10) || 1;
+        var max = parseInt(kvalitetRange.max, 10) || 10;
+        var procenat = ((val - min) / (max - min)) * 100;
+
+        kvalitetRange.style.setProperty("--procenat", procenat + "%");
+        if (kvalitetTekst) {
+            kvalitetTekst.textContent = val + "/10";
+        }
+        brojeviSkale.forEach(function (span, index) {
+            span.classList.toggle("aktivan", index + 1 === val);
+        });
+    }
+
+    if (kvalitetRange) {
+        kvalitetRange.addEventListener("input", osveziSkalu);
+        kvalitetRange.addEventListener("change", osveziSkalu);
+        osveziSkalu();
+    }
+
+    // Reset ankete
+    if (resetBtn && forma) {
+        forma.addEventListener("reset", function () {
+            setTimeout(function () {
+                if (kvalitetRange) {
+                    kvalitetRange.value = "9";
+                    osveziSkalu();
+                }
+
+                preporukaDugmad.forEach(function (d) {
+                    d.classList.toggle("aktivan", d.dataset.preporuka === "da");
+                });
+                if (preporukaInput) preporukaInput.value = "da";
+
+                var pocetneOcene = {
+                    dizajn: 5,
+                    brzina: 4,
+                    preciznost: 5,
+                    personalizacija: 4,
+                    lista: 4,
+                    mobilna: 4
+                };
+                grupeZvezdica.forEach(function (grupa) {
+                    var red = grupa.closest(".fb-ocena-red");
+                    var kljuc = red ? red.dataset.kriterijum : "";
+                    inicijalizujZvezdice(grupa);
+                    postaviZvezdice(grupa, pocetneOcene[kljuc] || 4);
+                });
+
+                cipovi.forEach(function (cip, idx) {
+                    var cistTekst = cip.textContent.replace(/^✓\s*/u, "").trim();
+                    if (idx < 3) {
+                        cip.classList.add("aktivan");
+                        cip.textContent = "✓ " + cistTekst;
+                    } else {
+                        cip.classList.remove("aktivan");
+                        cip.textContent = cistTekst;
+                    }
+                });
+
+                if (poruka) {
+                    poruka.textContent = "";
+                    poruka.classList.remove("greska");
+                }
+            }, 0);
+        });
+    }
+
+    var komentarZvezdice = document.getElementById("komentarZvezdice");
+    if (komentarZvezdice) {
+        inicijalizujZvezdice(komentarZvezdice);
+    }
+});
