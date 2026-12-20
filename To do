@@ -1,4 +1,11 @@
 Joca to do lista:
+
+BP:
+Promeniti negde opisKratak ili opis glavni, cover, ocenu ako treba i srediti da bude 100%
+Dodati jos medija u bazu
+Napraviti da se prvo ucitava dinamicki sa Google Apps Script-a pa tek onda podaci.jos
+Popraviti zanrove da mogu da se prikazuju i kasnije za randomizer i u profil i za filterovanje jer trenutno ne valja
+
 Povezati sa zapravom nekim third-party servisom (Auth0)
-Povezati bazu sa Google Apps Scriptom
 Uraditi anketu preko nekom besplatnog serverless backend softvera za forms
+Uraditi randomizer da funkcionise i da je usko vezan sa zanrovima koje je korisnik izabrao
