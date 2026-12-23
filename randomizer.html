@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sr">
+<html lang="sr" style="visibility: hidden;">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,18 +8,6 @@
     <link rel="stylesheet" href="./style.css">
     <link rel="stylesheet" href="./randomizer.css">
     <link rel="icon" href="./img/Gemini_Generated_Image.png" type="image/x-icon">
-    <script src="./auth.js"></script>
-    <script>
-        // Randomizer je samo za prijavljene (i posle dugmeta "Nazad")
-        function proveriPrijavu() {
-            if (!Auth.trenutni()) location.replace("./index.html?login=1&dalje=randomizer.html");
-        }
-        proveriPrijavu();
-        window.addEventListener("pageshow", proveriPrijavu);
-        window.addEventListener("storage", e => {
-            if (e.key === Auth.SESIJA || e.key === null) location.reload();
-        });
-    </script>
 </head>
 <body class="rnd-strana">
     <video class="bg-video" autoplay loop muted playsinline>
@@ -133,6 +121,33 @@
         </div>
     </dialog>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-client.js"></script>
+    <script src="./auth.js"></script>
+    <script>
+        let kdProveraUToku = false;
+
+        async function proveriPrijavu() {
+            if (kdProveraUToku) return;
+            kdProveraUToku = true;
+            try {
+                if (window.Auth?.spreman) await window.Auth.spreman;
+                if (!Auth.trenutni()) {
+                    location.replace("./index.html?login=1&dalje=randomizer.html");
+                    return;
+                }
+                document.documentElement.style.visibility = "";
+            } finally {
+                kdProveraUToku = false;
+            }
+        }
+
+        proveriPrijavu();
+        window.addEventListener("pageshow", proveriPrijavu);
+        window.addEventListener("storage", e => {
+            if (e.key === Auth.SESIJA || e.key === null) location.reload();
+        });
+    </script>
     <script src="./podaci.js"></script>
     <script src="./navbar.js"></script>
     <script src="./randomizer.js"></script>

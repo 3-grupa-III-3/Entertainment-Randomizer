@@ -46,11 +46,11 @@
 
             <div class="fb-stat-kartice">
                 <div class="fb-stat-kartica">
-                    <div class="fb-stat-broj">4.8 <span class="zvezda">★</span> / 5</div>
-                    <small>19750 ocena</small>
+                    <div class="fb-stat-broj"><span id="statProsek">—</span> <span class="zvezda">★</span> / 5</div>
+                    <small id="statBrojOcena">0 ocena</small>
                 </div>
                 <div class="fb-stat-kartica">
-                    <div class="fb-stat-broj">94%</div>
+                    <div class="fb-stat-broj" id="statPreporuka">0%</div>
                     <small>Preporučuje korisnicima</small>
                 </div>
             </div>
@@ -71,7 +71,7 @@
                             <p class="fb-pitanje">Koliko često koristiš platformu?</p>
                             <div class="fb-mreza-2">
                                 <label class="fb-radio">
-                                    <input type="radio" name="ucestalost" value="svaki-dan" checked>
+                                    <input type="radio" name="ucestalost" value="svaki-dan">
                                     <span>Svaki dan</span>
                                 </label>
                                 <label class="fb-radio">
@@ -93,11 +93,11 @@
                             <p class="fb-pitanje">Koje funkcije najradije koristiš?</p>
                             <div class="fb-mreza-2">
                                 <label class="fb-check">
-                                    <input type="checkbox" name="funkcije" value="randomizer" checked>
+                                    <input type="checkbox" name="funkcije" value="randomizer">
                                     <span>Randomizer</span>
                                 </label>
                                 <label class="fb-check">
-                                    <input type="checkbox" name="funkcije" value="lista-prijatelja" checked>
+                                    <input type="checkbox" name="funkcije" value="lista-prijatelja">
                                     <span>Lista prijatelja</span>
                                 </label>
                                 <label class="fb-check">
@@ -124,27 +124,27 @@
                         <div class="fb-ocene-lista">
                             <div class="fb-ocena-red" data-kriterijum="dizajn">
                                 <span>Dizajn i interfejs</span>
-                                <div class="zvezdice" data-vrednost="5"></div>
+                                <div class="zvezdice" data-vrednost="0"></div>
                             </div>
                             <div class="fb-ocena-red" data-kriterijum="brzina">
                                 <span>Brzina i performanse</span>
-                                <div class="zvezdice" data-vrednost="4"></div>
+                                <div class="zvezdice" data-vrednost="0"></div>
                             </div>
                             <div class="fb-ocena-red" data-kriterijum="preciznost">
                                 <span>Preciznost preporuka</span>
-                                <div class="zvezdice" data-vrednost="5"></div>
+                                <div class="zvezdice" data-vrednost="0"></div>
                             </div>
                             <div class="fb-ocena-red" data-kriterijum="personalizacija">
                                 <span>Personalizacija sadržaja</span>
-                                <div class="zvezdice" data-vrednost="4"></div>
+                                <div class="zvezdice" data-vrednost="0"></div>
                             </div>
                             <div class="fb-ocena-red" data-kriterijum="lista">
                                 <span>Korisnički deo i lista prijatelja</span>
-                                <div class="zvezdice" data-vrednost="4"></div>
+                                <div class="zvezdice" data-vrednost="0"></div>
                             </div>
                             <div class="fb-ocena-red" data-kriterijum="mobilna">
                                 <span>Mobilna verzija i stabilnost</span>
-                                <div class="zvezdice" data-vrednost="4"></div>
+                                <div class="zvezdice" data-vrednost="0"></div>
                             </div>
                         </div>
                     </div>
@@ -167,24 +167,24 @@
                         <div class="fb-grupa">
                             <p class="fb-pitanje">Da li bi preporučio/la platformu prijateljima?</p>
                             <div class="fb-preporuka-dugmad">
-                                <button type="button" class="fb-izbor aktivan" data-preporuka="da">Da - Svakako</button>
+                                <button type="button" class="fb-izbor" data-preporuka="da">Da - Svakako</button>
                                 <button type="button" class="fb-izbor" data-preporuka="mozda">Možda</button>
                                 <button type="button" class="fb-izbor" data-preporuka="ne">Ne baš</button>
                             </div>
-                            <input type="hidden" name="preporuka" id="preporukaVrednost" value="da">
+                            <input type="hidden" name="preporuka" id="preporukaVrednost" value="">
                         </div>
 
                         <div class="fb-grupa">
                             <label class="fb-pitanje" for="kvalitetRange">Kako ocenjuješ kvalitet preporučenih filmova i serija?</label>
                             <div class="fb-slajder-red">
                                 <div class="fb-slajder-omot">
-                                    <input type="range" id="kvalitetRange" name="kvalitet" min="1" max="10" value="9">
+                                    <input type="range" id="kvalitetRange" name="kvalitet" min="1" max="10" value="5">
                                     <div class="fb-brojevi">
                                         <span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span>
                                     </div>
                                 </div>
                                 <div class="fb-slajder-vrednost">
-                                    <strong id="kvalitetTekst">9/10</strong>
+                                    <strong id="kvalitetTekst">5/10</strong>
                                     <small>Ocena</small>
                                 </div>
                             </div>
@@ -192,7 +192,7 @@
 
                         <div class="fb-grupa">
                             <label class="fb-pitanje" for="najvise">Šta ti se NAJVIŠE dopada na sajtu?</label>
-                            <textarea id="najvise" name="najvise" class="fb-input" rows="4" placeholder="Randomizer štedi vreme kada ne znam šta da gledam, a dizajn je vrhunski."></textarea>
+                            <textarea id="najvise" name="najvise" class="fb-input" rows="4" placeholder="Napiši šta ti se najviše dopada..."></textarea>
                         </div>
 
                         <div class="fb-grupa">
@@ -205,9 +205,9 @@
                             <p class="fb-pitanje">Koji tip sadržaja ti najviše nedostaje na platformi / Šta bi trebalo dodati od filmova?</p>
                             <small class="fb-pomoc">Koji tip sadržaja ti najviše nedostaje:</small>
                             <div class="fb-cipovi">
-                                <button type="button" class="fb-cip aktivan">✓ Anime &amp; Azijska kinematografija</button>
-                                <button type="button" class="fb-cip aktivan">✓ Komedije</button>
-                                <button type="button" class="fb-cip aktivan">✓ Dokumentarci &amp; True Crime</button>
+                                <button type="button" class="fb-cip">Anime &amp; Azijska kinematografija</button>
+                                <button type="button" class="fb-cip">Komedije</button>
+                                <button type="button" class="fb-cip">Dokumentarci &amp; True Crime</button>
                                 <button type="button" class="fb-cip">Nezavisni &amp; Art House</button>
                                 <button type="button" class="fb-cip">Evropski filmovi</button>
                                 <button type="button" class="fb-cip">Kratkometražni &amp; Animacija</button>
@@ -221,17 +221,6 @@
                             <label class="fb-pitanje" for="zelja">Da li imaš neku posebnu želju šta bismo mogli da dodamo? Slobodno nam reci više o tome, a mi ćemo se potruditi da to ostvarimo</label>
                             <small class="fb-pomoc">Napiši svoje predloge, koje bi filmove ili serije želeo/la da vidiš sledeće na platformi.</small>
                             <textarea id="zelja" name="zelja" class="fb-input" rows="4" placeholder="Napiši svoj predlog..."></textarea>
-                        </div>
-
-                        <div class="fb-grupa fb-saglasnosti">
-                            <label class="fb-check">
-                                <input type="checkbox" name="beta" checked>
-                                <span>Želim da učestvujem u beta testiranju novih opcija</span>
-                            </label>
-                            <label class="fb-check">
-                                <input type="checkbox" name="rezultati" checked>
-                                <span>Pošalji mi rezultate ankete na moj email</span>
-                            </label>
                         </div>
 
                         <div class="fb-akcije">
@@ -250,27 +239,27 @@
                     <h3>REZULTATI ANKETE UŽIVO</h3>
 
                     <div class="fb-bar">
-                        <div class="fb-bar-naslov"><span>Zadovoljstvo Randomizerom</span><strong>99%</strong></div>
-                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" style="width: 99%"></div></div>
+                        <div class="fb-bar-naslov"><span>Zadovoljstvo dizajnom</span><strong id="barDizajnTekst">0%</strong></div>
+                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" id="barDizajn" style="width: 0%"></div></div>
                     </div>
                     <div class="fb-bar">
-                        <div class="fb-bar-naslov"><span>Jednostavnost korišćenja</span><strong>94%</strong></div>
-                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" style="width: 94%"></div></div>
+                        <div class="fb-bar-naslov"><span>Brzina i performanse</span><strong id="barBrzinaTekst">0%</strong></div>
+                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" id="barBrzina" style="width: 0%"></div></div>
                     </div>
                     <div class="fb-bar">
-                        <div class="fb-bar-naslov"><span>Komunikacija sa prijateljima</span><strong>75%</strong></div>
-                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" style="width: 75%"></div></div>
+                        <div class="fb-bar-naslov"><span>Preciznost preporuka</span><strong id="barPreciznostTekst">0%</strong></div>
+                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" id="barPreciznost" style="width: 0%"></div></div>
                     </div>
                     <div class="fb-bar">
-                        <div class="fb-bar-naslov"><span>Mobilno iskustvo (Responsive)</span><strong>65%</strong></div>
-                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" style="width: 65%"></div></div>
+                        <div class="fb-bar-naslov"><span>Mobilno iskustvo (Responsive)</span><strong id="barMobilnaTekst">0%</strong></div>
+                        <div class="fb-bar-traka"><div class="fb-bar-ispuna" id="barMobilna" style="width: 0%"></div></div>
                     </div>
 
                     <div class="fb-donut-red">
                         <div class="fb-donut" aria-hidden="true"></div>
                         <div>
                             <small>Najdraža funkcija</small>
-                            <strong>Randomizer (42%)</strong>
+                            <strong id="najdrazaFunkcija">Još nema podataka</strong>
                         </div>
                     </div>
                 </div>
@@ -279,58 +268,19 @@
                 <div class="fb-blok">
                     <h3>POSLEDNJI UTISCI KORISNIKA</h3>
 
-                    <article class="fb-utisak">
-                        <div class="fb-avatar">M</div>
-                        <div>
-                            <div class="fb-utisak-vrh">
-                                <strong>Milica_90</strong>
-                                <span class="zvezda">★★★★★</span>
-                            </div>
-                            <p>Odlična aplikacija, svaki put kada ne znam šta da gledam, Randomizer mi nađe super film.</p>
-                        </div>
-                    </article>
+                    <div id="utisciLista">
+                        <p class="fb-prazno" style="color: #a8979a; font-size: 0.85rem;">Još nema komentara. Budi prvi/prva!</p>
+                    </div>
 
-                    <article class="fb-utisak">
-                        <div class="fb-avatar">A</div>
-                        <div>
-                            <div class="fb-utisak-vrh">
-                                <strong>Ana_Cinephile</strong>
-                                <span class="zvezda">★★★★★</span>
-                            </div>
-                            <p>Sviđa mi se dizajn i preglednost. Preporuke su jako precizne i lako pravim listu za gledanje.</p>
-                        </div>
-                    </article>
-
-                    <article class="fb-utisak">
-                        <div class="fb-avatar">S</div>
-                        <div>
-                            <div class="fb-utisak-vrh">
-                                <strong>Stefan_88</strong>
-                                <span class="zvezda">★★★★☆</span>
-                            </div>
-                            <p>Super ideja i brz sajt. Bilo bi još bolje da ubacite više filtera po godini i zemlji.</p>
-                        </div>
-                    </article>
-
-                    <article class="fb-utisak">
-                        <div class="fb-avatar">M</div>
-                        <div>
-                            <div class="fb-utisak-vrh">
-                                <strong>Milica_K</strong>
-                                <span class="zvezda">★★★★★</span>
-                            </div>
-                            <p>Sve preporuke, konačno ne gubim pola sata tražeći seriju!</p>
-                        </div>
-                    </article>
                     <form id="komentarForma" class="fb-komentar-forma">
-        <input type="text" id="komentarIme" class="fb-input" placeholder="Tvoje ime" maxlength="20">
-        <div class="zvezdice" id="komentarZvezdice" data-vrednost="5"></div>
-        <textarea id="komentarTekst" class="fb-input" rows="3" maxlength="300" placeholder="Napiši svoj komentar..."></textarea>
-        <button type="submit" class="fb-posalji">OBJAVI KOMENTAR</button>
-        <p id="komentarPoruka" class="fb-poruka" aria-live="polite"></p>
-    </form>
+                        <input type="text" id="komentarIme" class="fb-input" placeholder="Tvoje ime" maxlength="20" required>
+                        <div class="zvezdice" id="komentarZvezdice" data-vrednost="5"></div>
+                        <textarea id="komentarTekst" class="fb-input" rows="3" maxlength="300" placeholder="Napiši svoj komentar..." required></textarea>
+                        <button type="submit" class="fb-posalji">OBJAVI KOMENTAR</button>
+                        <p id="komentarPoruka" class="fb-poruka" aria-live="polite"></p>
+                    </form>
 
-                    <button type="button" class="fb-prikazi-sve">Prikaži svih 62 komentara</button>
+                    <button type="button" class="fb-prikazi-sve" id="prikaziSveBtn" style="display: none;">Prikaži sve komentare</button>
                 </div>
 
                 <!-- Nagrada za feedback -->
@@ -359,108 +309,11 @@
         </div>
     </footer>
 
-    
-    <!-- log in popup -->
-
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-client.js"></script>
     <script src="./podaci.js"></script>
     <script src="./auth.js"></script>
     <script src="./navbar.js"></script>
-    <script>
-(function () {
-    function initFeedback() {
-        var forma = document.getElementById("anketaForma");
-        var poruka = document.getElementById("anketaPoruka");
-        var resetBtn = document.getElementById("resetAnketa");
-        var preporukaInput = document.getElementById("preporukaVrednost");
-        var preporukaDugmad = document.querySelectorAll(".fb-izbor");
-        var cipovi = document.querySelectorAll(".fb-cip");
-        var range = document.getElementById("kvalitetRange");
-        var tekst = document.getElementById("kvalitetTekst");
-        var brojevi = document.querySelectorAll(".fb-brojevi span");
-        var grupeZvezdica = document.querySelectorAll(".fb-ocena-red .zvezdice, #komentarZvezdice");
-
-        function obojZvezdice(grupa, val) {
-            var n = parseInt(val, 10) || 0;
-            grupa.dataset.vrednost = n;
-            grupa.querySelectorAll("button").forEach(function (btn, i) {
-                btn.classList.toggle("aktivna", i < n);
-            });
-        }
-
-        grupeZvezdica.forEach(function (grupa) {
-            grupa.innerHTML = "";
-            var poc = parseInt(grupa.dataset.vrednost, 10) || 4;
-            for (var i = 1; i <= 5; i++) {
-                (function (v) {
-                    var btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.textContent = "★";
-                    btn.addEventListener("click", function () { obojZvezdice(grupa, v); });
-                    grupa.appendChild(btn);
-                })(i);
-            }
-            obojZvezdice(grupa, poc);
-        });
-
-        preporukaDugmad.forEach(function (btn) {
-            btn.addEventListener("click", function () {
-                preporukaDugmad.forEach(function (b) { b.classList.remove("aktivan"); });
-                btn.classList.add("aktivan");
-                if (preporukaInput) preporukaInput.value = btn.dataset.preporuka || "";
-            });
-        });
-
-        cipovi.forEach(function (cip) {
-            cip.addEventListener("click", function () {
-                var aktivno = cip.classList.toggle("aktivan");
-                var cist = cip.textContent.replace(/^✓\s*/u, "").trim();
-                cip.textContent = aktivno ? "✓ " + cist : cist;
-            });
-        });
-
-        function osveziSkalu() {
-            if (!range) return;
-            var val = parseInt(range.value, 10);
-            var min = parseInt(range.min, 10) || 1;
-            var max = parseInt(range.max, 10) || 10;
-            range.style.setProperty("--procenat", (((val - min) / (max - min)) * 100) + "%");
-            if (tekst) tekst.textContent = val + "/10";
-            brojevi.forEach(function (sp, idx) { sp.classList.toggle("aktivan", idx + 1 === val); });
-        }
-
-        if (range) {
-            range.addEventListener("input", osveziSkalu);
-            osveziSkalu();
-        }
-
-        if (forma && resetBtn) {
-            forma.addEventListener("reset", function () {
-                setTimeout(function () {
-                    if (range) { range.value = range.defaultValue || "9"; osveziSkalu(); }
-                    preporukaDugmad.forEach(function (b) { b.classList.toggle("aktivan", b.dataset.preporuka === "da"); });
-                    if (preporukaInput) preporukaInput.value = "da";
-                    cipovi.forEach(function (cip, idx) {
-                        var cist = cip.textContent.replace(/^✓\s*/u, "").trim();
-                        var treba = idx < 3;
-                        cip.classList.toggle("aktivan", treba);
-                        cip.textContent = treba ? "✓ " + cist : cist;
-                    });
-                    document.querySelectorAll(".fb-ocena-red").forEach(function (red) {
-                        var g = red.querySelector(".zvezdice");
-                        if (g) obojZvezdice(g, g.getAttribute("data-vrednost") || 4);
-                    });
-                    if (poruka) { poruka.textContent = ""; poruka.classList.remove("greska"); }
-                }, 0);
-            });
-        }
-    }
-
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initFeedback);
-    } else {
-        initFeedback();
-    }
-})();
-</script>
+    <script src="./feedback.js"></script>
 </body>
 </html>

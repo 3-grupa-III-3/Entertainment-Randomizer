@@ -1,5 +1,22 @@
+function podeliZanrove(vrednost) {
+    if (Array.isArray(vrednost)) {
+        return [...new Set(vrednost.map(z => String(z || "").trim()).filter(Boolean))];
+    }
+    return [...new Set(
+        String(vrednost || "")
+            .split(/[|;,/]+/)
+            .map(z => z.trim())
+            .filter(Boolean)
+    )];
+}
+
+function formatZanrove(vrednost, separator = ", ") {
+    return podeliZanrove(vrednost).join(separator);
+}
+
 // REZERVNI PODACI
 // Koriste se ako Google Sheets ne učita dinamičke podatke.
+
 
 const rezervniNaslovi = [
     // FILMOVI

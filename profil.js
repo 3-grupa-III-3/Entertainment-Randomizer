@@ -1,12 +1,7 @@
 (() => {
-// ============================================================
-// POMOĆNE FUNKCIJE
-// ============================================================
-
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 
-// Pravi element; tekst ide kroz textContent (bez HTML injekcije)
 function el(tag, klasa, tekst) {
     const e = document.createElement(tag);
     if (klasa) e.className = klasa;
@@ -33,55 +28,80 @@ const svg = ime => `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${iko
 $$("[data-ikona]").forEach(e => e.innerHTML = svg(e.dataset.ikona));
 $("#izmeniUsername").innerHTML = svg("olovka");
 
-// Bez prijave nema profila
-if (!Auth.trenutni()) {
-    location.replace("./index.html?login=1");
+const cloud = window.KillDosadaCloud;
+const sb = cloud?.sb;
+
+if (!sb) {
+    console.error("Nedostaje supabase-client.js");
     return;
 }
 
-const mojId = Auth.trenutni().id;
-const korisnik = (db, id) => db.korisnici.find(k => k.id === id);
-const par = (a, b) => [a, b].sort().join("|");
-const prijateljiSu = (db, a, b) => db.prijateljstva.some(p => p.join("|") === par(a, b));
-const blokiran = (db, a, b) =>
-    korisnik(db, a).blokirani.includes(b) || korisnik(db, b).blokirani.includes(a);
+let mojId = null;
+let sagovornikId = null;
+let tab = "predlozeni";
 
-// Izmena mog naloga
-const izmeniMene = f => Baza.izmeni(db => f(korisnik(db, mojId), db));
+const state = {
+    korisnici: [],
+    zahtevi: [],
+    prijateljstva: [],
+    poruke: {}
+};
+
+const korisnik = id => state.korisnici.find(k => k.id === id);
+const par = (a, b) => [a, b].sort().join("|");
+const prijateljiSu = (a, b) => state.prijateljstva.some(p => p.join("|") === par(a, b));
+const blokiran = (a, b) => {
+    const ka = korisnik(a);
+    const kb = korisnik(b);
+    return !!ka?.blokirani?.includes(b) || !!kb?.blokirani?.includes(a);
+};
 
 function status(k) {
-    const min = Math.floor((Date.now() - k.vidjen) / 60000);
-    if (min < 2) return "Na mreži";
+    const ts = k?.vidjen ? new Date(k.vidjen).getTime() : 0;
+    const min = Math.floor((Date.now() - ts) / 60000);
+    if (!ts || min < 2) return "Na mreži";
     if (min < 60) return `Aktivan pre ${min} min`;
     if (min < 1440) return `Aktivan pre ${Math.floor(min / 60)} h`;
     return `Aktivan pre ${Math.floor(min / 1440)} d`;
 }
 
 function postaviAvatar(element, k) {
-    element.style.backgroundImage = k.slika ? `url("${k.slika}")` : "";
-    element.textContent = k.slika ? "" : k.username.charAt(0).toUpperCase();
+    const url = k?.avatar_url || k?.slika || "";
+    element.style.backgroundImage = url ? `url("${url}")` : "";
+    element.textContent = url ? "" : (k?.username || "?").charAt(0).toUpperCase();
 }
 
-// Smanjuje sliku da stane u memoriju pregledača
-function smanjiSliku(fajl, najvise) {
-    return new Promise((uspeh, greska) => {
-        const url = URL.createObjectURL(fajl);
-        const slika = new Image();
-        slika.onload = () => {
-            const odnos = Math.min(1, najvise / Math.max(slika.width, slika.height));
-            const platno = el("canvas");
-            platno.width = Math.round(slika.width * odnos);
-            platno.height = Math.round(slika.height * odnos);
-            platno.getContext("2d").drawImage(slika, 0, 0, platno.width, platno.height);
-            URL.revokeObjectURL(url);
-            uspeh(platno.toDataURL("image/jpeg", 0.85));
-        };
-        slika.onerror = () => {
-            URL.revokeObjectURL(url);
-            greska(new Error("Fajl nije ispravna slika."));
-        };
-        slika.src = url;
+async function ucitajStanje() {
+    const [profRes, zahRes, prijRes, porRes] = await Promise.all([
+        sb.from("profiles").select("*"),
+        sb.from("zahtevi").select("*"),
+        sb.from("prijateljstva").select("*"),
+        sb.from("poruke").select("*").order("created_at", { ascending: true })
+    ]);
+
+    state.korisnici = profRes.data || [];
+    state.zahtevi = (zahRes.data || []).map(z => ({ od: z.od_id, za: z.za_id, t: new Date(z.created_at).getTime() }));
+    state.prijateljstva = (prijRes.data || []).map(p => [p.user_a, p.user_b].sort());
+
+    const mapaPoruka = {};
+    (porRes.data || []).forEach(p => {
+        const k = par(p.od_id, p.za_id);
+        (mapaPoruka[k] ||= []).push({
+            od: p.od_id,
+            tekst: p.tekst,
+            slika: p.slika_url || "",
+            fajl: p.fajl_url || "",
+            t: new Date(p.created_at).getTime()
+        });
     });
+    state.poruke = mapaPoruka;
+}
+
+async function azurirajMojProfil(patch) {
+    const azuriran = await cloud.azurirajProfil(patch);
+    const idx = state.korisnici.findIndex(k => k.id === mojId);
+    if (idx >= 0) state.korisnici[idx] = azuriran;
+    return azuriran;
 }
 
 // ============================================================
@@ -89,27 +109,30 @@ function smanjiSliku(fajl, najvise) {
 // ============================================================
 
 function prikaziProfil() {
-    const ja = Auth.trenutni();
+    const ja = korisnik(mojId);
+    if (!ja) return;
     $("#username").textContent = ja.username;
-    $("#navIme").textContent = ja.username;
+    if ($("#navIme")) $("#navIme").textContent = ja.username;
     $("#email").textContent = ja.email;
+    $("#nalogForma").ime.value = ja.ime || "";
     $$("[data-moj-avatar]").forEach(a => postaviAvatar(a, ja));
 }
 
-$("#nalogForma").ime.value = Auth.trenutni().ime;
-
-$("#izmeniUsername").addEventListener("click", () => {
-    const novo = prompt("Novo korisničko ime (najmanje 3 karaktera):", Auth.trenutni().username)?.trim();
+$("#izmeniUsername").addEventListener("click", async () => {
+    const ja = korisnik(mojId);
+    const novo = prompt("Novo korisničko ime (najmanje 3 karaktera):", ja?.username || "")?.trim();
     if (!novo) return;
     if (novo.length < 3) return alert("Korisničko ime mora imati najmanje 3 karaktera.");
 
-    let zauzeto = false;
-    izmeniMene((ja, db) => {
-        zauzeto = db.korisnici.some(k => k.id !== mojId && k.username.toLowerCase() === novo.toLowerCase());
-        if (!zauzeto) ja.username = novo;
-    });
+    const zauzeto = state.korisnici.some(k => k.id !== mojId && k.username.toLowerCase() === novo.toLowerCase());
     if (zauzeto) return alert("Korisničko ime je zauzeto.");
-    prikaziProfil();
+
+    try {
+        await azurirajMojProfil({ username: novo });
+        prikaziProfil();
+    } catch (e) {
+        alert(e.message || "Greška pri promeni korisničkog imena.");
+    }
 });
 
 $("#slikaProfila").addEventListener("change", async e => {
@@ -117,11 +140,12 @@ $("#slikaProfila").addEventListener("change", async e => {
     e.target.value = "";
     if (!fajl) return;
     try {
-        const slika = await smanjiSliku(fajl, 256);
-        izmeniMene(ja => ja.slika = slika);
+        const azuriran = await cloud.uploadAvatar(fajl);
+        const idx = state.korisnici.findIndex(k => k.id === mojId);
+        if (idx >= 0) state.korisnici[idx] = azuriran;
         prikaziProfil();
     } catch (greska) {
-        alert(greska.message);
+        alert(greska.message || "Greška pri uploadu slike.");
     }
 });
 
@@ -133,71 +157,125 @@ $("#nalogForma").addEventListener("submit", async e => {
         poruka.textContent = tekst;
         poruka.classList.toggle("greska", jeGreska);
     };
+
     const ime = f.ime.value.trim();
     const nova = f.lozinka.value;
-    let hash = null;
 
     if (!ime) return javi("Unesite ime i prezime.", true);
-    if (nova || f.potvrda.value) {
-        const ja = Auth.trenutni();
-        if (nova.length < 8) return javi("Lozinka mora imati najmanje 8 karaktera.", true);
-        if (nova !== f.potvrda.value) return javi("Lozinke se ne poklapaju.", true);
-        if (await Auth.hesiraj(f.stara.value, ja.so) !== ja.hash) return javi("Trenutna lozinka nije tačna.", true);
-        hash = await Auth.hesiraj(nova, ja.so);
-    }
 
-    const sacuvano = izmeniMene(ja => {
-        ja.ime = ime;
-        if (hash) ja.hash = hash;
-    });
-    if (!sacuvano) return;
-    f.stara.value = f.lozinka.value = f.potvrda.value = "";
-    javi("Izmene su sačuvane.", false);
+    try {
+        if (nova || f.potvrda.value) {
+            if (nova.length < 8) return javi("Lozinka mora imati najmanje 8 karaktera.", true);
+            if (nova !== f.potvrda.value) return javi("Lozinke se ne poklapaju.", true);
+            const { error } = await sb.auth.updateUser({ password: nova });
+            if (error) return javi(error.message, true);
+        }
+
+        await azurirajMojProfil({ ime });
+        f.stara.value = f.lozinka.value = f.potvrda.value = "";
+        javi("Izmene su sačuvane.", false);
+    } catch (err) {
+        javi(err.message || "Greška pri čuvanju izmena.", true);
+    }
 });
 
 // ============================================================
 // PREFERENCE I ŽANROVI
 // ============================================================
 
-const zanroviFilm = ["Akcija", "Avantura", "Animacija", "Biografski", "Drama", "Dokumentarni",
-    "Fantazija", "Horor", "Istorijski", "Komedija", "Krimi", "Misterija", "Mjuzikl",
-    "Naučna fantastika", "Porodični", "Ratni", "Romantika", "Sportski", "Triler", "Vestern"];
+function podeliZanrove(vrednost) {
+    if (Array.isArray(vrednost)) {
+        return [...new Set(vrednost.map(z => String(z || "").trim()).filter(Boolean))];
+    }
+    return [...new Set(
+        String(vrednost || "")
+            .split(/[|;,/]+/)
+            .map(z => z.trim())
+            .filter(Boolean)
+    )];
+}
 
-const zanroviIgre = ["Akcija", "Avantura", "RPG", "Strategija", "Simulacija", "Sport", "Trke",
-    "Pucačina", "Horor", "Platformer", "Borilačke", "Logičke", "Otvoreni svet",
-    "Preživljavanje", "Roguelike", "MMO", "Indie"];
-
-function napraviZanrove(id, ime, lista) {
-    lista.forEach(z => {
+function renderujListuZanrova(kontejnerId, ime, lista) {
+    const kontejner = $(kontejnerId);
+    if (!kontejner) return;
+    kontejner.replaceChildren(...lista.map(z => {
         const oznaka = el("label");
         const kvacica = el("input");
         kvacica.type = "checkbox";
         kvacica.name = ime;
         kvacica.value = z;
         oznaka.append(kvacica, el("span", "", z));
-        $(id).append(oznaka);
-    });
+        return oznaka;
+    }));
 }
 
-napraviZanrove("#zanroviFilm", "zanrFilm", zanroviFilm);
-napraviZanrove("#zanroviIgre", "zanrIgra", zanroviIgre);
+async function ucitajZanroveIzTabele() {
+    const KES_KLJUC = "kd_zanrovi_cache_v1";
+    let stavke = Array.isArray(window.rezervniNaslovi) ? window.rezervniNaslovi : [];
+
+    try {
+        const kes = JSON.parse(localStorage.getItem(KES_KLJUC) || "null");
+        if (Array.isArray(kes) && kes.length) stavke = kes;
+    } catch (_) {}
+
+    const primeni = items => {
+        const filmSerije = [...new Set(
+            items
+                .filter(n => ["filmovi", "serije"].includes(String(n.kat || "").toLowerCase()))
+                .flatMap(n => podeliZanrove(n.zanr))
+        )].sort((a, b) => a.localeCompare(b, "sr"));
+
+        const igre = [...new Set(
+            items
+                .filter(n => String(n.kat || "").toLowerCase() === "igrice")
+                .flatMap(n => podeliZanrove(n.zanr))
+        )].sort((a, b) => a.localeCompare(b, "sr"));
+
+        if (filmSerije.length) renderujListuZanrova("#zanroviFilm", "zanrFilm", filmSerije);
+        if (igre.length) renderujListuZanrova("#zanroviIgre", "zanrIgra", igre);
+        popuniPreference();
+    };
+
+    primeni(stavke);
+
+    if (typeof APPS_SCRIPT_URL === "undefined" || !APPS_SCRIPT_URL.trim()) return;
+
+    try {
+        const sep = APPS_SCRIPT_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${APPS_SCRIPT_URL}${sep}t=${Date.now()}`, {
+            cache: "no-store",
+            signal: AbortSignal.timeout(15000)
+        });
+        const podaci = await res.json();
+        if (Array.isArray(podaci?.items) && podaci.items.length) {
+            try { localStorage.setItem(KES_KLJUC, JSON.stringify(podaci.items)); } catch (_) {}
+            primeni(podaci.items);
+        }
+    } catch (e) {
+        console.warn("Nije uspelo učitavanje žanrova iz Sheets-a:", e);
+    }
+}
 
 const prefForma = $("#prefForma");
 const kljucPolja = p => p.name + (p.value !== "on" ? ":" + p.value : "");
 
-const sacuvanePref = Auth.trenutni().preference;
-if (sacuvanePref) {
-    [...prefForma.elements].forEach(p => p.checked = !!sacuvanePref[kljucPolja(p)]);
+function popuniPreference() {
+    const sacuvanePref = korisnik(mojId)?.preference;
+    if (!sacuvanePref) return;
+    [...prefForma.elements].forEach(p => { p.checked = !!sacuvanePref[kljucPolja(p)]; });
 }
 
-function sacuvajPref() {
+async function sacuvajPref() {
     const pref = Object.fromEntries([...prefForma.elements].map(p => [kljucPolja(p), p.checked]));
-    izmeniMene(ja => ja.preference = pref);
+    await azurirajMojProfil({ preference: pref });
+    window.dispatchEvent(new Event("kd:auth-change"));
 }
 
 prefForma.addEventListener("change", sacuvajPref);
 $("#resetuj").addEventListener("click", () => {
-    prefForma.reset();
+    [...prefForma.elements].forEach(p => {
+        if (p.type === "checkbox") p.checked = false;
+    });
     sacuvajPref();
 });
 
@@ -210,8 +288,6 @@ const naslovi = {
     poslati: "Poslati zahtevi",
     primljeni: "Primljeni zahtevi"
 };
-
-let tab = "predlozeni";
 
 function red(k, opis) {
     const li = el("li");
@@ -230,24 +306,22 @@ function dugme(tekst, klasa, akcija) {
     return d;
 }
 
-// Poruke u razgovoru koje ja vidim (bez obrisanih)
-function mojePoruke(db, id) {
-    const od = korisnik(db, mojId).obrisano[id] || 0;
-    return (db.poruke[par(mojId, id)] || []).filter(p => p.t > od);
+function mojePoruke(id) {
+    const od = korisnik(mojId)?.obrisano?.[id] || 0;
+    return (state.poruke[par(mojId, id)] || []).filter(p => p.t > od);
 }
 
 function prikaziPrijatelje() {
-    const db = Baza.ucitaj();
-    const ja = korisnik(db, mojId);
+    const ja = korisnik(mojId);
+    if (!ja) return;
     const trazi = $("#traziPrijatelje").value.trim().toLowerCase();
-    const svi = db.korisnici.filter(k => k.id !== mojId && prijateljiSu(db, mojId, k.id));
+    const svi = state.korisnici.filter(k => k.id !== mojId && prijateljiSu(mojId, k.id));
     const lista = svi.filter(k => k.username.toLowerCase().includes(trazi));
 
     $("#listaPrijatelja").replaceChildren(...lista.map(k => {
         const li = red(k, status(k));
-        const novih = mojePoruke(db, k.id)
-            .filter(p => p.od === k.id && p.t > (ja.procitano[k.id] || 0)).length;
-        if (novih && !ja.utisani.includes(k.id)) li.append(el("span", "neprocitano", novih));
+        const novih = mojePoruke(k.id).filter(p => p.od === k.id && p.t > (ja.procitano?.[k.id] || 0)).length;
+        if (novih && !(ja.utisani || []).includes(k.id)) li.append(el("span", "neprocitano", novih));
         li.append(dugme("CHAT", "crveno", () => otvoriChat(k.id)));
         return li;
     }));
@@ -258,58 +332,55 @@ function prikaziPrijatelje() {
     }
 }
 
-function posaljiZahtev(id) {
-    Baza.izmeni(db => {
-        const postoji = db.zahtevi.some(z => par(z.od, z.za) === par(mojId, id));
-        if (!postoji && !prijateljiSu(db, mojId, id) && !blokiran(db, mojId, id)) {
-            db.zahtevi.push({ od: mojId, za: id, t: Date.now() });
-        }
-    });
+async function posaljiZahtev(id) {
+    if (prijateljiSu(mojId, id) || blokiran(mojId, id)) return;
+    await sb.from("zahtevi").insert({ od_id: mojId, za_id: id });
+    await ucitajStanje();
     osveziSve();
 }
 
-function ukloniZahtev(od, za, prihvacen) {
-    Baza.izmeni(db => {
-        const i = db.zahtevi.findIndex(z => z.od === od && z.za === za);
-        if (i < 0) return;
-        db.zahtevi.splice(i, 1);
-        if (prihvacen) db.prijateljstva.push([od, za].sort());
-    });
+async function ukloniZahtev(od, za, prihvacen) {
+    await sb.from("zahtevi").delete().eq("od_id", od).eq("za_id", za);
+    if (prihvacen) {
+        const [user_a, user_b] = [od, za].sort();
+        await sb.from("prijateljstva").upsert({ user_a, user_b });
+    }
+    await ucitajStanje();
     osveziSve();
 }
 
 function prikaziZahteve() {
-    const db = Baza.ucitaj();
-    const ja = korisnik(db, mojId);
+    const ja = korisnik(mojId);
+    if (!ja) return;
     const trazi = $("#traziKorisnika").value.trim().toLowerCase();
-    const primljeni = db.zahtevi.filter(z => z.za === mojId);
+    const primljeni = state.zahtevi.filter(z => z.za === mojId);
     let lista;
 
     if (tab === "predlozeni") {
-        lista = db.korisnici.filter(k => k.id !== mojId &&
-            !k.blokirani.includes(mojId) &&
-            !prijateljiSu(db, mojId, k.id) &&
-            !db.zahtevi.some(z => par(z.od, z.za) === par(mojId, k.id)));
+        lista = state.korisnici.filter(k => k.id !== mojId &&
+            !(k.blokirani || []).includes(mojId) &&
+            !prijateljiSu(mojId, k.id) &&
+            !state.zahtevi.some(z => par(z.od, z.za) === par(mojId, k.id)));
     } else if (tab === "poslati") {
-        lista = db.zahtevi.filter(z => z.od === mojId).map(z => korisnik(db, z.za));
+        lista = state.zahtevi.filter(z => z.od === mojId).map(z => korisnik(z.za)).filter(Boolean);
     } else {
-        lista = primljeni.map(z => korisnik(db, z.od));
+        lista = primljeni.map(z => korisnik(z.od)).filter(Boolean);
     }
 
     lista = lista.filter(k =>
-        k.username.toLowerCase().includes(trazi) || k.email.toLowerCase().includes(trazi));
+        k.username.toLowerCase().includes(trazi) || (k.email || "").toLowerCase().includes(trazi));
 
     $("#naslovTaba").textContent = naslovi[tab];
     $("#brojPrimljenih").textContent = primljeni.length || "";
     $("#brojPrimljenih").hidden = !primljeni.length;
 
     $("#listaZahteva").replaceChildren(...lista.map(k => {
-        const jeBlokiran = ja.blokirani.includes(k.id);
+        const jeBlokiran = (ja.blokirani || []).includes(k.id);
         const li = red(k, jeBlokiran ? "Blokiran" : status(k));
 
         if (jeBlokiran) {
-            li.append(dugme("Odblokiraj", "", () => {
-                izmeniMene(m => m.blokirani = m.blokirani.filter(id => id !== k.id));
+            li.append(dugme("Odblokiraj", "", async () => {
+                await azurirajMojProfil({ blokirani: (ja.blokirani || []).filter(id => id !== k.id) });
                 osveziSve();
             }));
         } else if (tab === "predlozeni") {
@@ -346,8 +417,6 @@ $$("[data-tab]").forEach(t => t.addEventListener("click", () => {
 // CHAT
 // ============================================================
 
-let sagovornikId = null;
-
 function sadrzajPoruke(p) {
     if (p.slika) {
         const img = el("img");
@@ -365,26 +434,24 @@ function sadrzajPoruke(p) {
     return pasus;
 }
 
-function prikaziChat() {
-    const db = Baza.ucitaj();
-    const ja = korisnik(db, mojId);
-    const on = korisnik(db, sagovornikId);
+async function prikaziChat() {
+    const ja = korisnik(mojId);
+    const on = korisnik(sagovornikId);
+    if (!ja || !on || !prijateljiSu(mojId, sagovornikId)) return $("#chatModal").close();
 
-    // Prijateljstvo je u međuvremenu prekinuto
-    if (!on || !prijateljiSu(db, mojId, sagovornikId)) return $("#chatModal").close();
-
-    const njegovoIme = ja.nadimci[on.id]?.tekst || on.username;
-    const nadimakOdNjega = on.nadimci[mojId];
+    const nadimci = ja.nadimci || {};
+    const njegovoIme = nadimci[on.id]?.tekst || on.username;
+    const nadimakOdNjega = on.nadimci?.[mojId];
     const mojeIme = nadimakOdNjega?.vidi && nadimakOdNjega.tekst ? nadimakOdNjega.tekst : ja.username;
 
     $("#chatIme").textContent = njegovoIme;
     $("#chatStatus").textContent = status(on);
     postaviAvatar($("#chatAvatar"), on);
-    $("#utisajTekst").textContent = ja.utisani.includes(on.id) ? "Uključi obaveštenja" : "Isključi obaveštenja";
-    $("#prikaziNjemu").checked = !!ja.nadimci[on.id]?.vidi;
+    $("#utisajTekst").textContent = (ja.utisani || []).includes(on.id) ? "Uključi obaveštenja" : "Isključi obaveštenja";
+    $("#prikaziNjemu").checked = !!nadimci[on.id]?.vidi;
 
     const trazi = $("#traziPoruke").value.trim().toLowerCase();
-    const poruke = mojePoruke(db, on.id);
+    const poruke = mojePoruke(on.id);
 
     $("#poruke").replaceChildren(...poruke
         .filter(p => p.tekst.toLowerCase().includes(trazi))
@@ -399,10 +466,11 @@ function prikaziChat() {
 
     $("#poruke").scrollTop = $("#poruke").scrollHeight;
 
-    // Označi kao pročitano (upis samo ako ima novih)
     const poslednja = poruke.at(-1)?.t || 0;
-    if (poslednja > (ja.procitano[on.id] || 0)) {
-        izmeniMene(m => m.procitano[on.id] = poslednja);
+    const procitano = { ...(ja.procitano || {}) };
+    if (poslednja > (procitano[on.id] || 0)) {
+        procitano[on.id] = poslednja;
+        await azurirajMojProfil({ procitano });
         prikaziPrijatelje();
     }
 }
@@ -424,11 +492,20 @@ function otvoriChat(id) {
     prikaziChat();
 }
 
-function posalji(poruka) {
-    Baza.izmeni(db => {
-        if (!prijateljiSu(db, mojId, sagovornikId)) return;
-        (db.poruke[par(mojId, sagovornikId)] ||= []).push({ od: mojId, t: Date.now(), ...poruka });
+async function posalji(poruka) {
+    if (!prijateljiSu(mojId, sagovornikId)) return;
+    const { error } = await sb.from("poruke").insert({
+        od_id: mojId,
+        za_id: sagovornikId,
+        tekst: poruka.tekst || "",
+        slika_url: poruka.slika || "",
+        fajl_url: poruka.fajl || ""
     });
+    if (error) {
+        $("#chatInfo").textContent = error.message;
+        return;
+    }
+    await ucitajStanje();
     prikaziChat();
 }
 
@@ -444,23 +521,22 @@ $("#prilog").addEventListener("change", async e => {
     const fajl = e.target.files[0];
     e.target.value = "";
     if (!fajl) return;
-
-    if (fajl.type.startsWith("image/")) {
-        try {
-            posalji({ tekst: fajl.name, slika: await smanjiSliku(fajl, 800) });
-        } catch (greska) {
-            $("#chatInfo").textContent = greska.message;
-        }
-        return;
-    }
-
     if (fajl.size > 500 * 1024) {
         $("#chatInfo").textContent = "Fajl je veći od 500 KB.";
         return;
     }
-    const citac = new FileReader();
-    citac.onload = () => posalji({ tekst: fajl.name, fajl: citac.result });
-    citac.readAsDataURL(fajl);
+    const putanja = `${mojId}/${Date.now()}_${fajl.name}`;
+    const { error } = await sb.storage.from("avatars").upload(putanja, fajl, { upsert: false });
+    if (error) {
+        $("#chatInfo").textContent = error.message;
+        return;
+    }
+    const url = sb.storage.from("avatars").getPublicUrl(putanja).data.publicUrl;
+    if (fajl.type.startsWith("image/")) {
+        posalji({ tekst: fajl.name, slika: url });
+    } else {
+        posalji({ tekst: fajl.name, fajl: url });
+    }
 });
 
 ["😀", "😂", "😍", "😎", "👍", "🔥", "🎬", "🎮"].forEach(znak => {
@@ -476,10 +552,11 @@ $("#prilog").addEventListener("change", async e => {
 $("#emojiDugme").addEventListener("click", () => $("#emojiLista").hidden = !$("#emojiLista").hidden);
 $("#traziPoruke").addEventListener("input", prikaziChat);
 
-$("#prikaziNjemu").addEventListener("change", e => {
-    izmeniMene(m => {
-        m.nadimci[sagovornikId] = { tekst: "", ...m.nadimci[sagovornikId], vidi: e.target.checked };
-    });
+$("#prikaziNjemu").addEventListener("change", async e => {
+    const ja = korisnik(mojId);
+    const nadimci = { ...(ja.nadimci || {}) };
+    nadimci[sagovornikId] = { tekst: "", ...nadimci[sagovornikId], vidi: e.target.checked };
+    await azurirajMojProfil({ nadimci });
 });
 
 $("#chatMeniDugme").addEventListener("click", () => {
@@ -490,15 +567,17 @@ $("#chatMeniDugme").addEventListener("click", () => {
 
 const akcije = {
     profil: () => {
-        const on = korisnik(Baza.ucitaj(), sagovornikId);
-        $("#chatInfo").textContent = `${on.username} · ${on.ime} · ${status(on)}`;
+        const on = korisnik(sagovornikId);
+        if (on) $("#chatInfo").textContent = `${on.username} · ${on.ime} · ${status(on)}`;
     },
-    utisaj: () => {
-        izmeniMene(m => {
-            const utisan = m.utisani.includes(sagovornikId);
-            m.utisani = utisan ? m.utisani.filter(id => id !== sagovornikId) : [...m.utisani, sagovornikId];
-            $("#chatInfo").textContent = utisan ? "Obaveštenja uključena." : "Obaveštenja isključena.";
-        });
+    utisaj: async () => {
+        const ja = korisnik(mojId);
+        const utisan = (ja.utisani || []).includes(sagovornikId);
+        const utisani = utisan
+            ? ja.utisani.filter(id => id !== sagovornikId)
+            : [...(ja.utisani || []), sagovornikId];
+        await azurirajMojProfil({ utisani });
+        $("#chatInfo").textContent = utisan ? "Obaveštenja uključena." : "Obaveštenja isključena.";
         prikaziChat();
         prikaziPrijatelje();
     },
@@ -506,27 +585,31 @@ const akcije = {
         $("#traziPoruke").hidden = false;
         $("#traziPoruke").focus();
     },
-    nadimak: () => {
-        const nadimak = prompt("Nadimak:", Auth.trenutni().nadimci[sagovornikId]?.tekst || "");
+    nadimak: async () => {
+        const ja = korisnik(mojId);
+        const nadimak = prompt("Nadimak:", ja?.nadimci?.[sagovornikId]?.tekst || "");
         if (nadimak === null) return;
-        izmeniMene(m => {
-            m.nadimci[sagovornikId] = { vidi: false, ...m.nadimci[sagovornikId], tekst: nadimak.trim() };
-        });
+        const nadimci = { ...(ja.nadimci || {}) };
+        nadimci[sagovornikId] = { vidi: false, ...nadimci[sagovornikId], tekst: nadimak.trim() };
+        await azurirajMojProfil({ nadimci });
         prikaziChat();
     },
-    obrisi: () => {
-        // Briše samo moj prikaz razgovora
+    obrisi: async () => {
         if (!confirm("Obrisati ceo razgovor?")) return;
-        izmeniMene(m => m.obrisano[sagovornikId] = Date.now());
+        const ja = korisnik(mojId);
+        const obrisano = { ...(ja.obrisano || {}), [sagovornikId]: Date.now() };
+        await azurirajMojProfil({ obrisano });
         prikaziChat();
     },
-    blokiraj: () => {
-        const on = korisnik(Baza.ucitaj(), sagovornikId);
-        if (!confirm(`Blokirati korisnika ${on.username}?`)) return;
-        izmeniMene((m, db) => {
-            m.blokirani.push(on.id);
-            db.prijateljstva = db.prijateljstva.filter(p => p.join("|") !== par(mojId, on.id));
-        });
+    blokiraj: async () => {
+        const on = korisnik(sagovornikId);
+        const ja = korisnik(mojId);
+        if (!on || !confirm(`Blokirati korisnika ${on.username}?`)) return;
+        const blokirani = [...new Set([...(ja.blokirani || []), on.id])];
+        await azurirajMojProfil({ blokirani });
+        const [a, b] = [mojId, on.id].sort();
+        await sb.from("prijateljstva").delete().eq("user_a", a).eq("user_b", b);
+        await ucitajStanje();
         $("#chatModal").close();
         osveziSve();
     }
@@ -534,10 +617,9 @@ const akcije = {
 
 $$("[data-akcija]").forEach(d => d.addEventListener("click", () => {
     zatvoriMeni();
-    akcije[d.dataset.akcija]();
+    akcije[d.dataset.akcija]?.();
 }));
 
-// Zatvaranje popupova: dugme ili klik na pozadinu
 $$("dialog").forEach(d => d.addEventListener("click", e => {
     const van = () => {
         const r = d.getBoundingClientRect();
@@ -546,32 +628,39 @@ $$("dialog").forEach(d => d.addEventListener("click", e => {
     if (e.target.closest("[data-zatvori]") || (e.target === d && van())) d.close();
 }));
 
-// ============================================================
-// OSVEŽAVANJE
-// ============================================================
-
 function osveziSve() {
     prikaziPrijatelje();
     prikaziZahteve();
     if ($("#chatModal").open) prikaziChat();
 }
 
-// Izmene iz drugog taba
-window.addEventListener("storage", e => {
-    if (e.key === Auth.SESIJA || e.key === null) return location.reload();
-    if (e.key === Baza.KLJUC) {
-        prikaziProfil();
-        osveziSve();
-    }
-});
-
-// "Na mreži" status
-function javiSe() {
-    izmeniMene(m => m.vidjen = Date.now());
+async function javiSe() {
+    try {
+        await azurirajMojProfil({ vidjen: new Date().toISOString() });
+    } catch (_) {}
     osveziSve();
 }
 
-prikaziProfil();
-javiSe();
-setInterval(javiSe, 30000);
+(async () => {
+    const user = await cloud.korisnik();
+    if (!user) {
+        location.replace("./index.html?login=1");
+        return;
+    }
+    mojId = user.id;
+
+    await ucitajStanje();
+    prikaziProfil();
+    await ucitajZanroveIzTabele();
+    await javiSe();
+
+    sb.channel("profil-chat")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "poruke" }, async () => {
+            await ucitajStanje();
+            osveziSve();
+        })
+        .subscribe();
+
+    setInterval(javiSe, 30000);
+})();
 })();

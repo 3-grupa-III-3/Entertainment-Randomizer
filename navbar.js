@@ -21,7 +21,6 @@ mesto.innerHTML = `
     </button>
     <a href="./index.html?login=1" class="login" data-guest>Log in</a>`;
 
-// Na početnoj "Log in" otvara popup, sa ostalih strana vodi na početnu
 if (document.getElementById("loginForma")) mesto.querySelector(".login").dataset.open = "loginModal";
 
 const prozor = document.createElement("dialog");
@@ -45,33 +44,29 @@ const lista = prozor.querySelector(".sacuvani-lista");
 const nazivKategorije = { filmovi: "Film", serije: "Serija", igrice: "Igrica" };
 let filter = "sve";
 
-// ---------- katalog: da znamo šta je film, serija ili igrica ----------
-
 const katalog = new Map();
 let ucitavanje = null;
 
 function dodajUKatalog(naslovi) {
-    naslovi.forEach(n => {
+    (naslovi || []).forEach(n => {
         const naziv = String(n.naziv || "").trim();
         const kat = String(n.kat || "").trim().toLowerCase();
         if (naziv && nazivKategorije[kat]) katalog.set(naziv, kat);
     });
 }
-dodajUKatalog(rezervniNaslovi);
+if (typeof rezervniNaslovi !== "undefined") dodajUKatalog(rezervniNaslovi);
 
-// Povlači Google Sheets tek kad se lista prvi put otvori
 function ucitajKatalog() {
+    if (typeof APPS_SCRIPT_URL === "undefined" || !APPS_SCRIPT_URL) return;
     ucitavanje ||= fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`,
             { cache: "no-store", signal: AbortSignal.timeout(15000) })
         .then(o => o.json())
         .then(p => { dodajUKatalog(p.items); prikaziListu(); })
         .catch(greska => {
-            ucitavanje = null; // probaj ponovo sledeći put
+            ucitavanje = null;
             console.warn("Google Sheets nije dostupan:", greska);
         });
 }
-
-// ---------- lista sačuvanih ----------
 
 function dugme(tekst, klasa, akcija) {
     const d = document.createElement("button");
@@ -84,7 +79,6 @@ function dugme(tekst, klasa, akcija) {
 
 function otvoriNaslov(naziv) {
     prozor.close();
-    // Početna i randomizer imaju svoj prikaz; ostale strane vode na početnu
     if (window.kdOtvoriNaslov) window.kdOtvoriNaslov(naziv);
     else location.href = `./index.html?naslov=${encodeURIComponent(naziv)}`;
 }
@@ -93,7 +87,7 @@ function prikaziListu() {
     prozor.querySelectorAll("[data-skat]").forEach(b =>
         b.setAttribute("aria-pressed", String(b.dataset.skat === filter)));
 
-    const stavke = Auth.sacuvani()
+    const stavke = (Auth.sacuvani ? Auth.sacuvani() : [])
         .filter(naziv => filter === "sve" || katalog.get(naziv) === filter)
         .map(naziv => {
             const li = document.createElement("li");
@@ -101,8 +95,8 @@ function prikaziListu() {
             const vrsta = document.createElement("small");
             vrsta.textContent = nazivKategorije[katalog.get(naziv)] || "";
             ime.append(vrsta);
-            li.append(ime, dugme("Ukloni", "sacuvani-ukloni", () => {
-                Auth.prebaciSacuvan(naziv);
+            li.append(ime, dugme("Ukloni", "sacuvani-ukloni", async () => {
+                await Auth.prebaciSacuvan(naziv);
                 prikaziListu();
                 document.dispatchEvent(new Event("kd:sacuvano"));
             }));
@@ -136,33 +130,38 @@ prozor.addEventListener("click", e => {
     }
 });
 
-// ---------- korisnik ----------
-
 const meni = mesto.querySelector(".korisnik-meni");
 
 function osvezi() {
-    const ja = Auth.trenutni();
+    const ja = Auth.trenutni ? Auth.trenutni() : null;
     document.body.classList.toggle("ulogovan", !!ja);
     meni.open = false;
     if (!ja) return prozor.close();
 
-    mesto.querySelector("#navIme").textContent = ja.username;
+    const slikaUrl = ja.avatar_url || ja.slika || "";
+    mesto.querySelector("#navIme").textContent = ja.username || "Korisnik";
     const avatar = mesto.querySelector("[data-moj-avatar]");
-    avatar.style.backgroundImage = ja.slika ? `url("${ja.slika}")` : "";
-    avatar.textContent = ja.slika ? "" : ja.username.charAt(0).toUpperCase();
+    avatar.style.backgroundImage = slikaUrl ? `url("${slikaUrl}")` : "";
+    avatar.textContent = slikaUrl ? "" : (ja.username || "?").charAt(0).toUpperCase();
 }
 
-mesto.querySelector("#odjava").addEventListener("click", () => Auth.odjavi());
+mesto.querySelector("#odjava").addEventListener("click", async (e) => {
+    e.preventDefault();
+    await Auth.odjavi();
+    location.href = "./index.html";
+});
 
-// Klik sa strane ili Escape zatvara meni
 document.addEventListener("click", e => {
     if (!meni.contains(e.target)) meni.open = false;
 });
 document.addEventListener("keydown", e => {
     if (e.key === "Escape") meni.open = false;
 });
-window.addEventListener("storage", osvezi);
+
+window.addEventListener("kd:auth-change", osvezi);
+window.addEventListener("storage", () => Auth.osvezi?.());
 
 window.kdOsveziNavbar = osvezi;
 osvezi();
+Auth.spreman?.then(osvezi);
 })();

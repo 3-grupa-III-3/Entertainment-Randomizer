@@ -7,8 +7,24 @@ let sortiranje = document.getElementById("sortiranje");
 let kategorija = "filmovi";
 
 // ============================================================
-// POMOĆNE FUNKCIJE (SLIKE, OCENE, YOUTUBE)
+// POMOĆNE FUNKCIJE (ŽANROVI, SLIKE, OCENE, YOUTUBE)
 // ============================================================
+
+function podeliZanrove(vrednost) {
+    if (Array.isArray(vrednost)) {
+        return [...new Set(vrednost.map(z => String(z || "").trim()).filter(Boolean))];
+    }
+    return [...new Set(
+        String(vrednost || "")
+            .split(/[|;,/]+/)
+            .map(z => z.trim())
+            .filter(Boolean)
+    )];
+}
+
+function formatZanrove(vrednost, separator = ", ") {
+    return podeliZanrove(vrednost).join(separator);
+}
 
 function urlSlike(slika) {
     const s = String(slika || "").trim();
@@ -35,7 +51,6 @@ const steamIkona = `
     <circle cx="12" cy="12" r="11" fill="#1b2838"/>
     <path fill="#fff" d="M16.55 5.15a4.4 4.4 0 0 0-4.39 4.39v.2l-2.93 4.2a2.9 2.9 0 0 0-1.62-.49l-3.23-1.3v2.55l2.48 1a2.9 2.9 0 1 0 5.43 1.44l4.07-2.9h.19a4.4 4.4 0 0 0 0-8.79Zm0 1.55a2.85 2.85 0 1 1 0 5.7 2.85 2.85 0 0 1 0-5.7ZM9.6 17.8a1.45 1.45 0 0 1-2.72.7l1.25.52a1.17 1.17 0 0 0 .9-2.16l-1.28-.53a1.45 1.45 0 0 1 1.85 1.47Z"/>
 </svg>`;
-
 
 function napraviOcenuHTML(n) {
     const ocenaNum = Number(n.ocena) || 0;
@@ -81,14 +96,11 @@ function napraviOcenuHTML(n) {
 }
 
 function kratakOpis(n) {
-    // Ako postoji kratak opis iz Google Sheets-a
     if (String(n.opisKratak || "").trim()) {
         return String(n.opisKratak).trim();
     }
 
-    // Ako ne postoji, uzmi prvu rečenicu dugog opisa
     const opis = String(n.opis || "").trim();
-
     const prvaRecenica = opis.match(/^.*?[.!?](?=\s|$)/);
 
     return prvaRecenica ? prvaRecenica[0] : opis;
@@ -102,10 +114,9 @@ function napraviKarticuHTML(n, saAlt = false) {
         ? `<span class="znacka bioskop">BIOSKOP</span>`
         : "";
 
-    // Kratak opis za kartice
     const opisKartica = kratakOpis(n);
+    const zanroviPrikaz = formatZanrove(n.zanrovi || n.zanr, " · ");
 
-    // Ocene za Steam i IMDb
     const ocenaKartica = n.kat === "igrice"
         ? napraviOcenuHTML(n)
         : `<span class="ocena-tag-kartica imdb">
@@ -124,7 +135,7 @@ function napraviKarticuHTML(n, saAlt = false) {
 
         <h3 title="${n.naziv}">${n.naziv}</h3>
 
-        <small>${n.godina} · ${n.zanr}</small>
+        <small>${n.godina}${zanroviPrikaz ? ` · ${zanroviPrikaz}` : ""}</small>
 
         <p>${opisKartica}</p>
 
@@ -134,27 +145,70 @@ function napraviKarticuHTML(n, saAlt = false) {
     </article>`;
 }
 
+// ============================================================
+// PREFERENCE SA PROFILA
+// ============================================================
+
+function aktivnePreference() {
+    const pref = Auth.trenutni?.()?.preference;
+    if (!pref || typeof pref !== "object") return null;
+
+    const dozvoljeneKat = new Set();
+    if (pref.filmovi !== false && pref.filmoviUkljuceno !== false) dozvoljeneKat.add("filmovi");
+    if (pref.serije !== false && pref.serijeUkljuceno !== false) dozvoljeneKat.add("serije");
+    if (pref.igrice !== false && pref.igriceUkljuceno !== false) dozvoljeneKat.add("igrice");
+
+    const zanroviFilm = Object.entries(pref)
+        .filter(([k, v]) => v && k.startsWith("zanrFilm:"))
+        .map(([k]) => k.split(":")[1]);
+
+    const zanroviIgra = Object.entries(pref)
+        .filter(([k, v]) => v && k.startsWith("zanrIgra:"))
+        .map(([k]) => k.split(":")[1]);
+
+    return {
+        dozvoljeneKat,
+        visokaOcena: Boolean(pref.visokaOcena),
+        zanroviFilm: new Set(zanroviFilm),
+        zanroviIgra: new Set(zanroviIgra)
+    };
+}
 
 // ============================================================
 // PRIKAZ KARTICA
 // ============================================================
 
 function prikaziKartice() {
-    let tekst = poljeZaPretragu.value.trim().toLowerCase();
+    const tekst = poljeZaPretragu.value.trim().toLowerCase();
+    const pref = aktivnePreference();
 
     let lista = naslovi.filter(function(n) {
         if (tekst) return n.naziv.toLowerCase().includes(tekst);
 
-        return n.kat === kategorija &&
-            (!zanr.value || n.zanr === zanr.value);
+        if (n.kat !== kategorija) return false;
+
+        const listaZanrova = n.zanrovi || podeliZanrove(n.zanr);
+        if (zanr.value && !listaZanrova.includes(zanr.value)) return false;
+
+        if (pref?.visokaOcena && (Number(n.ocena) || 0) < 8) return false;
+
+        return true;
     });
 
     lista.sort(function(a, b) {
-        if (sortiranje.value === "naziv") {
-            return a.naziv.localeCompare(b.naziv);
+        if (pref && !tekst && !zanr.value) {
+            const setA = a.kat === "igrice" ? pref.zanroviIgra : pref.zanroviFilm;
+            const setB = b.kat === "igrice" ? pref.zanroviIgra : pref.zanroviFilm;
+            const matchA = (a.zanrovi || podeliZanrove(a.zanr)).some(z => setA.has(z)) ? 1 : 0;
+            const matchB = (b.zanrovi || podeliZanrove(b.zanr)).some(z => setB.has(z)) ? 1 : 0;
+            if (matchA !== matchB) return matchB - matchA;
         }
 
-        return b[sortiranje.value] - a[sortiranje.value];
+        if (sortiranje.value === "naziv") {
+            return a.naziv.localeCompare(b.naziv, "sr");
+        }
+
+        return (Number(b[sortiranje.value]) || 0) - (Number(a[sortiranje.value]) || 0);
     });
 
     kartice.innerHTML = lista.map(n => napraviKarticuHTML(n, false)).join("") || "<p>Nema rezultata.</p>";
@@ -162,16 +216,17 @@ function prikaziKartice() {
 }
 
 function popuniZanrove() {
-    let zanrovi = new Set(
+    const zanrovi = new Set(
         naslovi
             .filter(n => n.kat === kategorija)
-            .map(n => n.zanr)
-            .filter(Boolean)
+            .flatMap(n => n.zanrovi || podeliZanrove(n.zanr))
     );
 
     zanr.innerHTML = '<option value="">Žanrovi</option>';
 
-    zanrovi.forEach(z => zanr.add(new Option(z, z)));
+    [...zanrovi]
+        .sort((a, b) => a.localeCompare(b, "sr"))
+        .forEach(z => zanr.add(new Option(z, z)));
 }
 
 // Tabovi kategorija
@@ -219,8 +274,21 @@ function napraviKarticuReda(n) {
 }
 
 function prikaziRedove() {
-    const serije = naslovi.filter(n => n.kat === "serije").sort((a, b) => b.ocena - a.ocena);
-    const igrice = naslovi.filter(n => n.kat === "igrice").sort((a, b) => b.ocena - a.ocena);
+    const pref = aktivnePreference();
+
+    const sortirajPoPreferencama = (arr, isGame) => [...arr].sort((a, b) => {
+        if (pref) {
+            const setA = isGame ? pref.zanroviIgra : pref.zanroviFilm;
+            const setB = isGame ? pref.zanroviIgra : pref.zanroviFilm;
+            const mA = (a.zanrovi || podeliZanrove(a.zanr)).some(z => setA.has(z)) ? 1 : 0;
+            const mB = (b.zanrovi || podeliZanrove(b.zanr)).some(z => setB.has(z)) ? 1 : 0;
+            if (mA !== mB) return mB - mA;
+        }
+        return b.ocena - a.ocena;
+    });
+
+    const serije = sortirajPoPreferencama(naslovi.filter(n => n.kat === "serije"), false);
+    const igrice = sortirajPoPreferencama(naslovi.filter(n => n.kat === "igrice"), true);
     const najnovije = [...naslovi].sort((a, b) => b.godina - a.godina);
 
     const redSerije = document.getElementById("redSerije");
@@ -233,6 +301,12 @@ function prikaziRedove() {
 }
 
 prikaziRedove();
+
+window.addEventListener("kd:auth-change", () => {
+    prikaziKartice();
+    prikaziRedove();
+    osveziDugmeSacuvano();
+});
 
 // Skok na kategoriju
 document.querySelectorAll("[data-skok-kat]").forEach(btn => {
@@ -308,21 +382,19 @@ document.querySelectorAll(".prikazi").forEach(kvacica => {
 // RANDOMIZER SAMO ZA PRIJAVLJENE
 // ============================================================
 
-// Kuda ići posle uspešne prijave
 let posePrijave = new URLSearchParams(location.search).get("dalje") === "randomizer.html"
     ? "./randomizer.html"
     : "";
 
 document.querySelectorAll('a[href$="randomizer.html"]').forEach(link => {
     link.addEventListener("click", dogadjaj => {
-        if (Auth.trenutni()) return;
+        if (Auth.trenutni?.()) return;
         dogadjaj.preventDefault();
         posePrijave = "./randomizer.html";
         document.getElementById("loginModal")?.showModal();
     });
 });
 
-// Obično "Log in" dugme nikuda ne preusmerava
 document.querySelector("a.login")?.addEventListener("click", () => posePrijave = "");
 
 // ============================================================
@@ -358,10 +430,15 @@ document.querySelectorAll("form").forEach(forma => {
     });
 });
 
-// Profil stranica vraća neprijavljene ovde (?login=1)
-if (parametri.has("login") && !Auth.trenutni()) {
-    document.getElementById("loginModal")?.showModal();
-}
+(async () => {
+    if (window.Auth?.spreman) await window.Auth.spreman;
+    if (parametri.has("login") && !Auth.trenutni?.()) {
+        document.getElementById("loginModal")?.showModal();
+    }
+    prikaziKartice();
+    prikaziRedove();
+    osveziDugmeSacuvano();
+})();
 
 // ============================================================
 // NEWSLETTER
@@ -412,6 +489,12 @@ const detaljiMedia = document.getElementById("detaljiMedia");
 const detaljiSacuvaj = document.getElementById("detaljiSacuvaj");
 let aktuelniDetaljiNaziv = "";
 
+function osveziDugmeSacuvano() {
+    if (!aktuelniDetaljiNaziv || !detaljiSacuvaj) return;
+    const sacuvano = Auth.sacuvani ? Auth.sacuvani().includes(aktuelniDetaljiNaziv) : false;
+    detaljiSacuvaj.classList.toggle("aktivan", sacuvano);
+}
+
 function napraviMediaHTML(item) {
     const embed = uYouTubeEmbed(item.trejler);
     if (embed) {
@@ -451,7 +534,9 @@ function otvoriDetaljniPrikaz(naziv) {
         : platformeRaw;
     document.getElementById("detaljiPlatforma").textContent = platforme;
 
-    document.getElementById("detaljiZanr").textContent = item.zanr;
+    const listaZanrova = item.zanrovi || podeliZanrove(item.zanr);
+    document.getElementById("detaljiZanr").textContent = listaZanrova.join(", ") || item.zanr;
+
     document.getElementById("detaljiOcena").innerHTML = napraviOcenuHTML(item);
     document.getElementById("detaljiOpis").textContent = item.opis;
 
@@ -460,8 +545,9 @@ function otvoriDetaljniPrikaz(naziv) {
         ? `Steam: ${Math.round(ocenaNum * 10)}% ★`
         : `${ocenaNum.toFixed(1)} ★ IMDb`;
 
+    const zanrTagovi = listaZanrova.length ? listaZanrova : [item.zanr].filter(Boolean);
     const tagovi = [
-        item.zanr,
+        ...zanrTagovi,
         item.preporuka ? "Preporučeno" : (item.kat === "igrice" ? "Action / RPG" : "Katalog"),
         ocenaTagHTML
     ];
@@ -475,25 +561,29 @@ function otvoriDetaljniPrikaz(naziv) {
     if (item.izdavac) krediti.push(`Izdavač: ${item.izdavac}`);
     document.getElementById("detaljiKrediti").innerHTML = krediti.join("<br>");
 
-    const sacuvano = Auth.sacuvani().includes(item.naziv);
-    detaljiSacuvaj?.classList.toggle("aktivan", sacuvano);
-
+    osveziDugmeSacuvano();
     detaljiModal.showModal();
 }
 
-function nLabelTag(item) {
-    if (item.kat === "igrice") return item.ocenaTekst || `${Math.round((item.ocena || 0) * 10)}%`;
-    return `${(Number(item.ocena) || 0).toFixed(1)} ★`;
-}
-
-detaljiSacuvaj?.addEventListener("click", () => {
+detaljiSacuvaj?.addEventListener("click", async () => {
     if (!aktuelniDetaljiNaziv) return;
-    if (!Auth.prebaciSacuvan(aktuelniDetaljiNaziv)) {
+    if (!Auth.trenutni?.()) {
         document.getElementById("loginModal")?.showModal();
         return;
     }
-    detaljiSacuvaj.classList.toggle("aktivan", Auth.sacuvani().includes(aktuelniDetaljiNaziv));
+
+    detaljiSacuvaj.disabled = true;
+    try {
+        const ok = await Auth.prebaciSacuvan(aktuelniDetaljiNaziv);
+        if (!ok) return;
+        osveziDugmeSacuvano();
+        document.dispatchEvent(new Event("kd:sacuvano"));
+    } finally {
+        detaljiSacuvaj.disabled = false;
+    }
 });
+
+document.addEventListener("kd:sacuvano", osveziDugmeSacuvano);
 
 document.addEventListener("click", e => {
     const kartica = e.target.closest(".kartica");
@@ -522,11 +612,14 @@ function normalizujNaslov(item) {
     const naziv = String(item.naziv || "").trim();
     if (!naziv || !["filmovi", "serije", "igrice"].includes(kat)) return null;
 
+    const zanrovi = podeliZanrove(item.zanr);
+
     return {
         kat,
         naziv,
         godina: pretvoriUBroj(item.godina),
-        zanr: String(item.zanr || "").trim(),
+        zanr: zanrovi.join(", ") || String(item.zanr || "").trim(),
+        zanrovi,
         ocena: pretvoriUBroj(item.ocena),
         ocenaTekst: String(item.ocenaTekst || "").trim(),
         slika: String(item.slika || "").trim(),
@@ -583,7 +676,6 @@ async function ucitajNasloveIzGoogleSheets() {
     prikaziKartice();
     prikaziRedove();
 
-    // Sačuvan naslov otvoren sa druge strane (?naslov=...)
     const trazeni = parametri.get("naslov");
     if (trazeni) otvoriDetaljniPrikaz(trazeni);
 }
@@ -635,7 +727,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     grupeZvezdica.forEach(inicijalizujZvezdice);
 
-    // Da / Možda / Ne baš
     preporukaDugmad.forEach(function (dugme) {
         dugme.addEventListener("click", function () {
             preporukaDugmad.forEach(function (d) {
@@ -648,7 +739,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Čipovi: klikom se UVEK uključuje/isključuje
     cipovi.forEach(function (cip) {
         cip.addEventListener("click", function () {
             var bioAktivan = cip.classList.contains("aktivan");
@@ -664,7 +754,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    // Skala 1-10
     function osveziSkalu() {
         if (!kvalitetRange) return;
         var val = parseInt(kvalitetRange.value, 10);
@@ -687,7 +776,6 @@ document.addEventListener("DOMContentLoaded", function () {
         osveziSkalu();
     }
 
-    // Reset ankete
     if (resetBtn && forma) {
         forma.addEventListener("reset", function () {
             setTimeout(function () {

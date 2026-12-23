@@ -6,7 +6,24 @@
 const $ = s => document.querySelector(s);
 const $$ = s => document.querySelectorAll(s);
 
-// Tekst ide kroz textContent (bez HTML injekcije)
+function podeliZanrove(vrednost) {
+    if (Array.isArray(vrednost)) {
+        return [...new Set(vrednost.map(z => String(z || "").trim()).filter(Boolean))];
+    }
+    return [...new Set(
+        String(vrednost || "")
+            .split(/[|;,/]+/)
+            .map(z => z.trim())
+            .filter(Boolean)
+    )];
+}
+
+const kljucZanra = z => String(z || "")
+    .normalize("NFKC")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
 function el(tag, klasa, tekst) {
     const e = document.createElement(tag);
     if (klasa) e.className = klasa;
@@ -52,7 +69,10 @@ const ocenaTekst = n => n.kat === "igrice"
 // PODACI (rezervni iz podaci.js, pa Google Sheets)
 // ============================================================
 
-let katalog = [...rezervniNaslovi];
+let katalog = [...rezervniNaslovi].map(n => ({
+    ...n,
+    zanrovi: podeliZanrove(n.zanr)
+}));
 
 function normalizuj(item) {
     const tekst = v => String(v ?? "").trim();
@@ -62,14 +82,28 @@ function normalizuj(item) {
 
     const n = {};
     Object.keys(item).forEach(k => n[k] = tekst(item[k]));
+    const zanrovi = podeliZanrove(item.zanr);
     return {
         ...n,
         kat,
         naziv: tekst(item.naziv),
+        zanr: zanrovi.join(", ") || tekst(item.zanr),
+        zanrovi,
         godina: broj(item.godina),
         ocena: broj(item.ocena),
         uBioskopu: tekst(item.uBioskopu).toUpperCase() === "DA"
     };
+}
+
+function mapaZanrovaKataloga(stavke = katalog) {
+    const mapa = new Map();
+    stavke.forEach(n => {
+        (n.zanrovi || podeliZanrove(n.zanr)).forEach(z => {
+            const k = kljucZanra(z);
+            if (k && !mapa.has(k)) mapa.set(k, z);
+        });
+    });
+    return mapa;
 }
 
 async function ucitajKatalog() {
@@ -80,7 +114,15 @@ async function ucitajKatalog() {
         const lista = podaci.items.map(normalizuj).filter(Boolean);
         if (!lista.length) return;
         katalog = lista;
-        if (!otvorenFilter) prikaziFiltere();
+
+        const ulogovan = Auth.trenutni?.();
+        if (ulogovan) {
+            ja.preference = ulogovan.preference;
+            if (!ekipa[0].spreman) {
+                ekipa[0].filteri = izProfila(ja);
+            }
+        }
+        prikaziSve();
     } catch (greska) {
         console.warn("Google Sheets nije dostupan. Koristim rezervne podatke:", greska);
     }
@@ -90,24 +132,33 @@ async function ucitajKatalog() {
 // EKIPA
 // ============================================================
 
-const ja = Auth.trenutni();
-if (!ja) return; // preusmerenje je već pokrenuto u randomizer.html
+const ja = Auth.trenutni() || { id: "", username: "", slika: "", preference: null };
 
 const MAKS_CLANOVA = 6;
 const praznFilteri = () => ({ zanr: [], period: [], ocena: [], trajanje: [], platforma: [] });
 
-// Žanrovi sa profila unapred su izabrani
+// Žanrovi i ocena sa profila unapred su izabrani
 function izProfila(korisnik) {
     const f = praznFilteri();
-    const zanrovi = Object.entries(korisnik.preference || {})
+    const pref = korisnik.preference || {};
+    const mapa = mapaZanrovaKataloga();
+
+    const zanrovi = Object.entries(pref)
         .filter(([kljuc, ukljucen]) => ukljucen && /^zanr(Film|Igra):/.test(kljuc))
-        .map(([kljuc]) => kljuc.split(":")[1]);
+        .flatMap(([kljuc]) => podeliZanrove(kljuc.split(":")[1]))
+        .map(z => mapa.get(kljucZanra(z)) || z);
+
     f.zanr = [...new Set(zanrovi)];
+    if (pref.visokaOcena) f.ocena = ["8+"];
     return f;
 }
 
 const clanOdKorisnika = k => ({
-    id: k.id, ime: k.username, slika: k.slika, filteri: izProfila(k), spreman: false
+    id: k.id,
+    ime: k.username,
+    slika: k.avatar_url || k.slika || "",
+    filteri: izProfila(k),
+    spreman: false
 });
 
 const ekipa = [clanOdKorisnika(ja)];
@@ -158,14 +209,33 @@ function dodajClana(clan) {
     prikaziSve();
 }
 
-function otvoriPoziv() {
+async function otvoriPoziv() {
     const lista = $("#listaPoziv");
     lista.replaceChildren();
 
-    const db = Baza.ucitaj();
-    const prijatelji = db.korisnici.filter(k =>
-        db.prijateljstva.some(p => p.includes(ja.id) && p.includes(k.id) && k.id !== ja.id) &&
-        !ekipa.some(c => c.id === k.id));
+    const sb = window.KillDosadaCloud?.sb;
+    if (!sb) {
+        lista.append(el("li", "", "Supabase nije dostupan."));
+        $("#pozivModal").showModal();
+        return;
+    }
+
+    const { data: veze } = await sb
+        .from("prijateljstva")
+        .select("user_a, user_b")
+        .or(`user_a.eq.${ja.id},user_b.eq.${ja.id}`);
+
+    const ids = [...new Set((veze || []).map(v => v.user_a === ja.id ? v.user_b : v.user_a))]
+        .filter(id => id && id !== ja.id && !ekipa.some(c => c.id === id));
+
+    let prijatelji = [];
+    if (ids.length) {
+        const { data: profs } = await sb
+            .from("profiles")
+            .select("id, username, avatar_url, preference")
+            .in("id", ids);
+        prijatelji = profs || [];
+    }
 
     prijatelji.forEach(k => {
         const li = el("li", "", k.username);
@@ -197,7 +267,6 @@ let otvorenFilter = null;
 
 const uKategoriji = () => katalog.filter(n => kategorija === "sve" || n.kat === kategorija);
 
-// Isti servis upisan na više načina ("netflix ", "NETFLIX.") je jedna platforma
 const oblikPlatforme = new Map();
 
 function imePlatforme(tekst) {
@@ -213,7 +282,6 @@ function imePlatforme(tekst) {
 }
 
 function platforme(n) {
-    // "/" razdvaja platforme, osim u "Xbox Series X/S"
     const lista = String(n.platforma || "")
         .split(/[,;|•·&\n]|(?<!\bX)\/|\/(?!S\b)|\s\+\s|\s(?:i|ili|and)\s/)
         .map(imePlatforme)
@@ -224,7 +292,6 @@ function platforme(n) {
 
 const periodNaslova = g => g >= 2020 ? "2020+" : g >= 2010 ? "2010–2019" : g >= 2000 ? "2000–2009" : "Pre 2000";
 
-// Dužina u odnosu na kategoriju: filmovi (min), serije (min po epizodi), igrice (h)
 function duzina(n) {
     const t = String(n.trajanje || "");
     let brojevi = (t.match(/\d+/g) || []).map(Number);
@@ -245,10 +312,22 @@ function opcije(kljuc) {
     if (kljuc === "ocena") return ["8+", "8.5+", "9+", "9.5+"];
     if (kljuc === "trajanje") return ["Kratko", "Srednje", "Dugo"];
 
-    const vrednosti = uKategoriji().flatMap(n => kljuc === "zanr" ? [n.zanr] : platforme(n));
-    // Izabrane vrednosti ostaju u listi da bi mogle da se isključe
-    return [...new Set([...vrednosti, ...ekipa[aktivni].filteri[kljuc]])]
-        .filter(Boolean).sort((a, b) => a.localeCompare(b, "sr"));
+    const mapa = mapaZanrovaKataloga(uKategoriji());
+    const vrednosti = uKategoriji().flatMap(n =>
+        kljuc === "zanr" ? (n.zanrovi || podeliZanrove(n.zanr)) : platforme(n)
+    );
+
+    const izabrani = kljuc === "zanr"
+        ? ekipa[aktivni].filteri.zanr.filter(z => mapa.has(kljucZanra(z)))
+        : ekipa[aktivni].filteri[kljuc];
+
+    const spojeno = new Map();
+    [...vrednosti, ...izabrani].filter(Boolean).forEach(v => {
+        const k = kljuc === "zanr" ? kljucZanra(v) : v.toLowerCase();
+        if (!spojeno.has(k)) spojeno.set(k, kljuc === "zanr" ? (mapa.get(k) || v) : v);
+    });
+
+    return [...spojeno.values()].sort((a, b) => a.localeCompare(b, "sr"));
 }
 
 function prikaziFiltere() {
@@ -275,12 +354,22 @@ function prikaziFiltere() {
                 const oznaka = el("label");
                 const polje = el("input");
                 polje.type = "checkbox";
-                polje.checked = izabrane.includes(o);
+                polje.checked = izabrane.some(x =>
+                    kljuc === "zanr" ? kljucZanra(x) === kljucZanra(o) : x === o
+                );
                 polje.addEventListener("change", () => {
-                    // Kod ocene važi samo jedna donja granica
-                    if (kljuc === "ocena") clan.filteri.ocena = polje.checked ? [o] : [];
-                    else if (polje.checked) izabrane.push(o);
-                    else izabrane.splice(izabrane.indexOf(o), 1);
+                    if (kljuc === "ocena") {
+                        clan.filteri.ocena = polje.checked ? [o] : [];
+                    } else if (polje.checked) {
+                        if (!izabrane.some(x => kljuc === "zanr" ? kljucZanra(x) === kljucZanra(o) : x === o)) {
+                            izabrane.push(o);
+                        }
+                    } else {
+                        const idx = izabrane.findIndex(x =>
+                            kljuc === "zanr" ? kljucZanra(x) === kljucZanra(o) : x === o
+                        );
+                        if (idx >= 0) izabrane.splice(idx, 1);
+                    }
                     clan.spreman = false;
                     prikaziSve();
                 });
@@ -305,7 +394,6 @@ function prikaziSve() {
 }
 
 document.addEventListener("click", e => {
-    // isConnected: element koji je upravo ponovo iscrtan ne zatvara listu
     if (otvorenFilter && e.target.isConnected && !e.target.closest(".filter")) {
         otvorenFilter = null;
         prikaziFiltere();
@@ -315,7 +403,6 @@ document.addEventListener("click", e => {
 $$("[data-rkat]").forEach(b => b.addEventListener("click", () => {
     kategorija = b.dataset.rkat;
     $$("[data-rkat]").forEach(x => x.classList.toggle("aktivan", x === b));
-    // Žanrovi i platforme zavise od kategorije, pa svi ponovo potvrđuju
     ekipa.forEach(c => c.spreman = false);
     otvorenFilter = null;
     prikaziSve();
@@ -339,21 +426,22 @@ $("#potvrdi").addEventListener("click", () => {
 // BIRANJE TOP 3
 // ============================================================
 
-// Koliko naslov odgovara jednom članu (0 do 1)
+const opcijeZanra = () => new Set(
+    uKategoriji().flatMap(n => (n.zanrovi || podeliZanrove(n.zanr)).map(kljucZanra))
+);
+
 function poklapanje(n, filteri) {
-    // Žanr koji ne postoji u ovoj kategoriji (npr. RPG za filmove) se ne računa
     const zanrovi = opcijeZanra();
     const provere = [];
-    const zanr = filteri.zanr.filter(z => zanrovi.has(z));
-    if (zanr.length) provere.push(zanr.includes(n.zanr));
+    const zanr = filteri.zanr.map(kljucZanra).filter(z => zanrovi.has(z));
+    const listaZanrova = (n.zanrovi || podeliZanrove(n.zanr)).map(kljucZanra);
+    if (zanr.length) provere.push(listaZanrova.some(z => zanr.includes(z)));
     if (filteri.period.length) provere.push(filteri.period.includes(periodNaslova(n.godina)));
     if (filteri.ocena.length) provere.push(n.ocena >= parseFloat(filteri.ocena[0]));
     if (filteri.trajanje.length) provere.push(filteri.trajanje.includes(duzina(n)));
     if (filteri.platforma.length) provere.push(platforme(n).some(p => filteri.platforma.includes(p)));
     return provere.length ? provere.filter(Boolean).length / provere.length : 1;
 }
-
-const opcijeZanra = () => new Set(uKategoriji().map(n => n.zanr));
 
 let top3 = [];
 let prethodni = [];
@@ -362,7 +450,6 @@ function izaberiTop3() {
     return uKategoriji()
         .map(n => {
             const slaganje = ekipa.reduce((zbir, c) => zbir + poklapanje(n, c.filteri), 0) / ekipa.length;
-            // Slaganje ima prednost, nasumičnost meša slične, prošli predlozi idu niže
             const poeni = slaganje * 20 + Math.random() * 2 - (prethodni.includes(n.naziv) ? 2.5 : 0);
             return { ...n, slaganje, poeni };
         })
@@ -389,13 +476,14 @@ function prikaziRezultat() {
     const redosled = [1, 0, 2].filter(i => top3[i]);
     $("#podijum").replaceChildren(...redosled.map(i => {
         const n = top3[i];
+        const zanrovi = (n.zanrovi || podeliZanrove(n.zanr)).join(", ");
         const kartica = dugme("", "mesto" + (i === 0 ? " pobednik" : i === 2 ? " treci" : ""), () => otvoriDetalje(n));
         kartica.append(
             el("span", "plocica", i === 0 ? "♛ WINNER • 1. MESTO" : `${i + 1}. MESTO`),
             slikaNaslova(n),
             el("strong", "", n.naziv),
             el("span", "ocena-broj", ocenaTekst(n)),
-            el("small", "", `${n.zanr} • ${n.godina}`)
+            el("small", "", `${zanrovi} • ${n.godina}`)
         );
         return kartica;
     }));
@@ -418,12 +506,11 @@ $("#saznajVise").addEventListener("click", () => otvoriDetalje(top3[0]));
 // SAČUVAJ IZBOR I DETALJI
 // ============================================================
 
-$("#sacuvajIzbor").addEventListener("click", () => {
-    if (!Auth.sacuvani().includes(top3[0].naziv)) Auth.prebaciSacuvan(top3[0].naziv);
+$("#sacuvajIzbor").addEventListener("click", async () => {
+    if (!Auth.sacuvani().includes(top3[0].naziv)) await Auth.prebaciSacuvan(top3[0].naziv);
     $("#sacuvajIzbor").textContent = "✓ SAČUVANO";
 });
 
-// Naslov uklonjen iz liste u navbaru
 document.addEventListener("kd:sacuvano", () => {
     if (top3[0] && !Auth.sacuvani().includes(top3[0].naziv)) {
         $("#sacuvajIzbor").textContent = "SAČUVAJ IZBOR";
@@ -436,8 +523,9 @@ window.kdOtvoriNaslov = naziv => {
 };
 
 function otvoriDetalje(n) {
+    const zanrovi = (n.zanrovi || podeliZanrove(n.zanr)).join(", ");
     $("#dNaslov").textContent = `${n.naziv} (${n.godina})`;
-    $("#dInfo").textContent = [ocenaTekst(n), n.zanr, n.trajanje, platforme(n).join(", ")]
+    $("#dInfo").textContent = [ocenaTekst(n), zanrovi, n.trajanje, platforme(n).join(", ")]
         .filter(Boolean).join(" • ");
     $("#dOpis").textContent = n.opis;
     $("#dKrediti").textContent = [n.studio && `Studio: ${n.studio}`, n.izdavac && `Izdavač: ${n.izdavac}`]
@@ -468,6 +556,36 @@ $$("dialog").forEach(d => d.addEventListener("click", e => {
     if (e.target.closest("[data-close]")) d.close();
 }));
 
-prikaziSve();
-ucitajKatalog();
+window.addEventListener("kd:auth-change", () => {
+    const ulogovan = Auth.trenutni?.();
+    if (!ulogovan) return;
+
+    ja.id = ulogovan.id;
+    ja.username = ulogovan.username;
+    ja.slika = ulogovan.avatar_url || ulogovan.slika || "";
+    ja.preference = ulogovan.preference;
+
+    const osvezeni = clanOdKorisnika(ja);
+    ekipa[0].ime = osvezeni.ime;
+    ekipa[0].slika = osvezeni.slika;
+    if (!ekipa[0].spreman) {
+        ekipa[0].filteri = osvezeni.filteri;
+    }
+    prikaziSve();
+});
+
+(async () => {
+    if (window.Auth?.spreman) await window.Auth.spreman;
+    const ulogovan = Auth.trenutni();
+    if (!ulogovan) return;
+
+    ja.id = ulogovan.id;
+    ja.username = ulogovan.username;
+    ja.slika = ulogovan.avatar_url || ulogovan.slika || "";
+    ja.preference = ulogovan.preference;
+    ekipa[0] = clanOdKorisnika(ja);
+
+    prikaziSve();
+    await ucitajKatalog();
+})();
 })();
