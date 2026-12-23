@@ -204,6 +204,10 @@ poljeZaPretragu.addEventListener("keydown", function(dogadjaj) {
 });
 
 popuniZanrove();
+
+// Pretraga poslata sa profil stranice (?q=...)
+const parametri = new URLSearchParams(location.search);
+poljeZaPretragu.value = parametri.get("q") || "";
 prikaziKartice();
 
 // ============================================================
@@ -284,6 +288,8 @@ dijalozi.forEach(d => {
     d.addEventListener("close", () => {
         let forma = d.querySelector("form");
         if (forma) {
+            const poljeGreske = forma.querySelector(".greska-forme");
+            if (poljeGreske) poljeGreske.textContent = "";
             forma.reset();
             if (forma.lozinka) forma.lozinka.type = "password";
         }
@@ -299,28 +305,63 @@ document.querySelectorAll(".prikazi").forEach(kvacica => {
 });
 
 // ============================================================
-// PRIJAVA I ODJAVA
+// RANDOMIZER SAMO ZA PRIJAVLJENE
 // ============================================================
 
-function osveziNavigaciju() {
-    document.body.classList.toggle("ulogovan", localStorage.getItem("ulogovan") === "1");
-}
-osveziNavigaciju();
+// Kuda ići posle uspešne prijave
+let posePrijave = new URLSearchParams(location.search).get("dalje") === "randomizer.html"
+    ? "./randomizer.html"
+    : "";
 
-document.querySelectorAll("form").forEach(forma => {
-    forma.addEventListener("submit", dogadjaj => {
+document.querySelectorAll('a[href$="randomizer.html"]').forEach(link => {
+    link.addEventListener("click", dogadjaj => {
+        if (Auth.trenutni()) return;
         dogadjaj.preventDefault();
-        localStorage.setItem("ulogovan", "1");
-        forma.closest("dialog")?.close();
-        osveziNavigaciju();
+        posePrijave = "./randomizer.html";
+        document.getElementById("loginModal")?.showModal();
     });
 });
 
-document.querySelector("[data-logout]")?.addEventListener("click", dogadjaj => {
-    dogadjaj.preventDefault();
-    localStorage.removeItem("ulogovan");
-    osveziNavigaciju();
+// Obično "Log in" dugme nikuda ne preusmerava
+document.querySelector("a.login")?.addEventListener("click", () => posePrijave = "");
+
+// ============================================================
+// PRIJAVA I ODJAVA
+// ============================================================
+
+document.querySelectorAll("form").forEach(forma => {
+    forma.addEventListener("submit", async dogadjaj => {
+        dogadjaj.preventDefault();
+        if (forma.id !== "loginForma" && forma.id !== "signupForma") return;
+
+        const poljeGreske = forma.querySelector(".greska-forme");
+        let greska;
+        try {
+            greska = forma.id === "loginForma"
+                ? await Auth.prijavi(forma.email.value, forma.lozinka.value)
+                : await Auth.registruj({
+                    username: forma.ime.value,
+                    ime: forma.punoIme.value,
+                    email: forma.email.value,
+                    lozinka: forma.lozinka.value
+                });
+        } catch (e) {
+            console.error(e);
+            greska = "Prijava trenutno ne radi u ovom pregledaču.";
+        }
+
+        poljeGreske.textContent = greska;
+        if (greska) return;
+        forma.closest("dialog")?.close();
+        window.kdOsveziNavbar?.();
+        if (posePrijave) location.href = posePrijave;
+    });
 });
+
+// Profil stranica vraća neprijavljene ovde (?login=1)
+if (parametri.has("login") && !Auth.trenutni()) {
+    document.getElementById("loginModal")?.showModal();
+}
 
 // ============================================================
 // NEWSLETTER
@@ -370,15 +411,6 @@ const detaljiModal = document.getElementById("detaljiModal");
 const detaljiMedia = document.getElementById("detaljiMedia");
 const detaljiSacuvaj = document.getElementById("detaljiSacuvaj");
 let aktuelniDetaljiNaziv = "";
-
-function ucitajSacuvane() {
-    try { return JSON.parse(localStorage.getItem("sacuvaniNaslovi") || "[]"); }
-    catch { return []; }
-}
-
-function sacuvajListu(lista) {
-    localStorage.setItem("sacuvaniNaslovi", JSON.stringify(lista));
-}
 
 function napraviMediaHTML(item) {
     const embed = uYouTubeEmbed(item.trejler);
@@ -443,7 +475,7 @@ function otvoriDetaljniPrikaz(naziv) {
     if (item.izdavac) krediti.push(`Izdavač: ${item.izdavac}`);
     document.getElementById("detaljiKrediti").innerHTML = krediti.join("<br>");
 
-    const sacuvano = ucitajSacuvane().includes(item.naziv);
+    const sacuvano = Auth.sacuvani().includes(item.naziv);
     detaljiSacuvaj?.classList.toggle("aktivan", sacuvano);
 
     detaljiModal.showModal();
@@ -456,12 +488,11 @@ function nLabelTag(item) {
 
 detaljiSacuvaj?.addEventListener("click", () => {
     if (!aktuelniDetaljiNaziv) return;
-    const lista = ucitajSacuvane();
-    const idx = lista.indexOf(aktuelniDetaljiNaziv);
-    if (idx >= 0) lista.splice(idx, 1);
-    else lista.push(aktuelniDetaljiNaziv);
-    sacuvajListu(lista);
-    detaljiSacuvaj.classList.toggle("aktivan", lista.includes(aktuelniDetaljiNaziv));
+    if (!Auth.prebaciSacuvan(aktuelniDetaljiNaziv)) {
+        document.getElementById("loginModal")?.showModal();
+        return;
+    }
+    detaljiSacuvaj.classList.toggle("aktivan", Auth.sacuvani().includes(aktuelniDetaljiNaziv));
 });
 
 document.addEventListener("click", e => {
@@ -551,8 +582,13 @@ async function ucitajNasloveIzGoogleSheets() {
     popuniZanrove();
     prikaziKartice();
     prikaziRedove();
+
+    // Sačuvan naslov otvoren sa druge strane (?naslov=...)
+    const trazeni = parametri.get("naslov");
+    if (trazeni) otvoriDetaljniPrikaz(trazeni);
 }
 
+window.kdOtvoriNaslov = otvoriDetaljniPrikaz;
 ucitajNasloveIzGoogleSheets();
 
 // FEEDBACK DEO

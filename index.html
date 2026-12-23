@@ -24,11 +24,9 @@
         <!-- svi linkovi su sada u navbaru -->
         <div id="navmeni" class="navmeni">
             <a href="#navbar" class="aktivan">POCETNA STRANICA</a>
-            <a href="#">RANDOMIZER</a>
+            <a href="./randomizer.html">RANDOMIZER</a>
             <a href="#o-nama">O NAMA</a>
             <a href="./feedback.html">FEEDBACK</a>
-            <a href="#" data-user>NALOG</a>
-            <a href="#" class="odjava" data-user data-logout>ODJAVI SE</a>
         </div>
 
         <!-- pretraga -->
@@ -37,8 +35,8 @@
             <input type="text" placeholder="" id="searchInput" aria-label="Pretraga">
         </div>
 
-        <!-- samo Log in (Sign up ostaje unutar login popup-a) -->
-        <a href="#" class="login" data-guest data-open="loginModal">Log in</a>
+        <!-- korisnik i bookmark (pravi ih navbar.js) -->
+        <div class="nav-desno" id="navDesno"></div>
     </div>
 
     <main>
@@ -255,7 +253,7 @@
         <div class="modal-telo">
             <button type="button" class="modal-close" data-close aria-label="Zatvori">&times;</button>
             <h2>Log in</h2>
-            <form>
+            <form id="loginForma">
                 <div class="polje">
                     <input type="email" name="email" id="loginEmail" placeholder=" " autocomplete="email" required>
                     <label for="loginEmail">Email</label>
@@ -268,6 +266,7 @@
                     <label><input type="checkbox" class="prikazi"> Prikaži lozinku</label>
                     <a href="#">Zaboravljena lozinka?</a>
                 </div>
+                <p class="greska-forme" aria-live="polite"></p>
                 <button class="dugme">Prijavi se</button>
                 <p class="mali">Nemaš nalog? <a href="#" data-open="signupModal">Registruj se</a></p>
             </form>
@@ -279,10 +278,14 @@
         <div class="modal-telo">
             <button type="button" class="modal-close" data-close aria-label="Zatvori">&times;</button>
             <h2>Sign up</h2>
-            <form>
+            <form id="signupForma">
                 <div class="polje">
                     <input type="text" name="ime" id="signupIme" placeholder=" " autocomplete="username" minlength="3" required>
                     <label for="signupIme">Korisničko ime</label>
+                </div>
+                <div class="polje">
+                    <input type="text" name="punoIme" id="signupPunoIme" placeholder=" " autocomplete="name" required>
+                    <label for="signupPunoIme">Ime i prezime</label>
                 </div>
                 <div class="polje">
                     <input type="email" name="email" id="signupEmail" placeholder=" " autocomplete="email" required>
@@ -296,6 +299,7 @@
                     <label><input type="checkbox" class="prikazi"> Prikaži lozinku</label>
                     <small>Najmanje 8 karaktera</small>
                 </div>
+                <p class="greska-forme" aria-live="polite"></p>
                 <button class="dugme">Napravi nalog</button>
                 <p class="mali">Već imaš nalog? <a href="#" data-open="loginModal">Prijavi se</a></p>
             </form>
@@ -304,6 +308,8 @@
 
 
     <script src="./podaci.js"></script>
+    <script src="./auth.js"></script>
+    <script src="./navbar.js"></script>
     <script src="./script.js"></script>
     
 </body>
