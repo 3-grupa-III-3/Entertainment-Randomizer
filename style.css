@@ -1441,3 +1441,212 @@ body.ulogovan [data-guest] {
         padding: 1.5rem;
     }
 }
+
+.greska-forme {
+    margin: 0 0 0.8rem;
+    color: #b3261e;
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+
+/* =========================================================
+   NAVBAR DESNO: korisnik, bookmark, sačuvani naslovi
+   ========================================================= */
+
+.navbar {
+    position: relative;
+    z-index: 200; /* iznad feedback sadržaja (z-index 101) */
+}
+
+.nav-desno {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.korisnik-meni {
+    position: relative;
+}
+
+.korisnik-meni summary {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.3rem 0.9rem 0.3rem 0.35rem;
+    border: 1px solid #d62f45;
+    border-radius: 2rem;
+    background: rgba(158, 27, 50, 0.3);
+    color: #fff;
+    font-family: Figtree, sans-serif;
+    font-size: 0.85rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.korisnik-meni summary::-webkit-details-marker {
+    display: none;
+}
+
+.korisnik-meni .avatar-mini {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border: 2px solid #d62f45;
+    border-radius: 50%;
+    background-color: #6d1526;
+    background-position: center;
+    background-size: cover;
+    font-size: 0.75rem;
+    font-weight: 700;
+}
+
+.korisnik-padajuci {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    min-width: 10rem;
+    padding: 0.4rem;
+    border: 1px solid rgba(255, 120, 135, 0.3);
+    border-radius: 0.7rem;
+    background: #1e0b0e;
+}
+
+.korisnik-padajuci a {
+    display: block;
+    padding: 0.5rem 0.7rem;
+    color: #fff;
+    font-family: Figtree, sans-serif;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.korisnik-padajuci a:hover {
+    background: rgba(214, 47, 69, 0.3);
+}
+
+.nav-bookmark {
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+}
+
+.nav-bookmark:hover {
+    background: rgba(214, 47, 69, 0.3);
+}
+
+.nav-bookmark svg {
+    width: 1.2rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+}
+
+.sacuvani-prozor {
+    box-sizing: border-box;
+    width: min(26rem, 94vw);
+    max-height: 85vh;
+    padding: 1.4rem;
+    border: 1px solid rgba(255, 120, 135, 0.3);
+    border-radius: 1rem;
+    background: linear-gradient(#4d0c16, #170709 40%);
+    color: #fff;
+    font-family: Figtree, sans-serif;
+}
+
+.sacuvani-prozor::backdrop {
+    background: rgba(4, 1, 2, 0.75);
+    backdrop-filter: blur(4px);
+}
+
+.sacuvani-prozor button {
+    font-family: Figtree, sans-serif;
+    cursor: pointer;
+}
+
+.sacuvani-vrh {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.sacuvani-vrh h2 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.sacuvani-zatvori {
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: 1.5rem;
+}
+
+.sacuvani-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 1rem 0 0.5rem;
+}
+
+.sacuvani-filter button {
+    padding: 0.35rem 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 2rem;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+}
+
+.sacuvani-filter button[aria-pressed="true"] {
+    border-color: #d62f45;
+    background: #9e1b32;
+}
+
+.sacuvani-lista {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sacuvani-lista li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.8rem;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.9rem;
+}
+
+.sacuvani-ime {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font-size: 0.9rem;
+    text-align: left;
+}
+
+.sacuvani-ime small {
+    display: block;
+    color: #b7a6a9;
+}
+
+.sacuvani-ukloni {
+    flex: none;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 2rem;
+    background: none;
+    color: #ff9aa5;
+}
