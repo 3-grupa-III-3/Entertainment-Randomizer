@@ -1309,6 +1309,7 @@ body.ulogovan [data-guest] {
         white-space: normal;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
+        line-clamp: 2;
     }
 
     .kartica small {
@@ -1318,6 +1319,7 @@ body.ulogovan [data-guest] {
         line-height: 1.3;
         -webkit-box-orient: vertical;
         -webkit-line-clamp: 2;
+        line-clamp: 2;
     }
 
     .kartica p {
